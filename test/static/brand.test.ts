@@ -6,7 +6,7 @@ const root = process.cwd();
 const allowed = join("lib", "config", "brand.ts");
 // Tento test sám obsahuje zakázané řetězce jako literály, proto se vynechá.
 const self = join("test", "static", "brand.test.ts");
-const forbidden = ["GlobaalTicket", "tickets.3lwave.cz"];
+const forbidden = ["Livedrop", "livedrop.cz"];
 // Kořenové konfigurační soubory také nesmí nést název ani doménu.
 const rootFiles = [
   "proxy.ts",
