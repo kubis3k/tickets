@@ -5,7 +5,7 @@
 ## 1. Rozsah
 
 - Ticketing pro akce 3Lwave/Northevents a **partnerů na pozvánku** (BlackoutShows apod.).
-- Žádná veřejná registrace. Organizace a účty zakládá jen platform admin (GEP).
+- Žádná veřejná registrace **týmových** účtů. Organizace a účty pořadatelů zakládá jen platform admin (GEP), členy týmu jen pozvánka. Zákazník si smí založit zákaznický účet sám (bod 8); ten nikdy nedává přístup do administrace.
 - Kapacita: akce **5 000+ lidí**, včetně špiček při spuštění prodeje.
 - Začínáme s čistou databází, ze starého GateUP se nic nemigruje.
 
@@ -18,7 +18,7 @@
 6. Marketing: Meta Pixel + CAPI (deduplikace), UTM atribuce, e-maily k opuštěnému košíku, **promotérské odkazy a kódy s výpočtem odměn**
 7. Admin: organizace, uživatelé, role, přehled prodejů, export
 
-8. **Zákaznický účet volitelně**: nákup bez registrace (stačí e-mail), účet je nabídnutý po nákupu nebo dostupný přes „Moje vstupenky". Přihlášení magic linkem. Objednávky se k účtu připojí podle ověřeného e-mailu, i ty starší.
+8. **Zákaznický účet volitelně**: nákup dál bez registrace (stačí e-mail). Zákazník si může založit účet sám (`/ucet/registrace`: jméno, e-mail, heslo 10–72 znaků, souhlas s VOP a zásadami), e-mail potvrdí odkazem. Přihlášení e-mailem a heslem (`/ucet/prihlaseni`), zapomenuté heslo = odkaz pro obnovu. Magic link pro zákazníky není. Účet je nabídnutý po nákupu a dostupný v hlavičce („Přihlásit" / „Účet"). Objednávky se k účtu připojí podle ověřeného e-mailu, i ty starší (fáze 3). Člen týmu smí mít zákaznický účet se stejnou identitou; zákaznický účet nedává admin přístup a týmový účet nedává zákaznická data.
 9. **Nastavení per akce** (každé zvlášť zapnout/vypnout):
    - jméno na každé vstupence (povinné při nákupu)
    - potvrzení 18+ v košíku (checkbox, uloží se k objednávce)
@@ -40,7 +40,7 @@
 | App | Next.js (App Router) + TypeScript | Jeden repozitář pro storefront, admin i scanner |
 | DB | Postgres (Supabase) | Transakce a row-level locking pro hlídání kapacity |
 | ORM | Drizzle | Typově bezpečné, čisté migrace, raw SQL tam, kde je potřeba |
-| Auth | Supabase Auth (magic link + heslo) | Jen pozvaní uživatelé |
+| Auth | Supabase Auth (tým: magic link + heslo; zákazník: heslo + registrace) | Tým jen na pozvánku; zákaznické účty zakládá server (`admin.createUser` + vlastní potvrzovací e-mail), Supabase signups vypnuté |
 | Platby | Stripe Connect (**Express accounts, direct charges**) | Peníze jdou rovnou partnerovi |
 | E-mail | **Resend** | Gmail má denní limity odesílání. Na 5 000 vstupenek za den nestačí |
 | PDF | `@react-pdf/renderer` | Vstupenky + doklady |
@@ -181,13 +181,15 @@ audit_log            actor, action, entity, entity_id, diff, at
 | staff | Akce, reporty, bez refundů a nastavení |
 | door | Jen scanner pro přiřazené akce |
 
+| zákazník | Jen vlastní zákaznický účet `/ucet/*` (guard `requireCustomer`); žádný přístup do `/admin` ani `/scan` |
+
 Vynucuje se na serveru (a navíc Supabase RLS jako pojistka).
 
 ---
 
 ## 10. Storefront
 
-- `/` katalog akcí, `/{org-slug}` profil pořadatele, `/{org-slug}/{event-slug}` stránka akce, `/checkout/{reservationId}` pokladna, `/objednavka/{id}` (stažení vstupenek a dokladu). Detail cest v `docs/UX.md`.
+- `/` katalog akcí, `/{org-slug}` profil pořadatele, `/{org-slug}/{event-slug}` stránka akce, `/checkout/{reservationId}` pokladna, `/objednavka/{id}` (stažení vstupenek a dokladu), `/ucet/*` zákaznický účet (`/ucet`, `/ucet/prihlaseni`, `/ucet/registrace`, `/ucet/zapomenute-heslo`, `/ucet/potvrzeni`, `/ucet/nove-heslo`; `/moje-vstupenky` přesměrovává na `/ucet`). Detail cest v `docs/UX.md`.
 - Mobile-first, rychlé (SSG/ISR pro stránky akcí, dynamická je jen dostupnost).
 - OG obrázky pro sdílení.
 - Branding organizace (logo, barva) na stránce akce.

@@ -84,12 +84,20 @@
 - [2026-12-02] [UI-gateup] Display font = Space Grotesk 700 podle GateUP (Inter zůstává pro UI); hero gradient je jediná výjimka z plochých barev, barvy jako tokeny `hero-from`, `hero-via`, `hero-to`, `poster-from` (poster-to = `night`), žádné hexy v komponentách
 - [2026-12-02] [UI-gateup] `hero-from` ztmaven z #E23CB4 na #D02AA6: bílý text 4,60 : 1 (původní 3,79 : 1 nevyhověl). Stat bar má výhody, ne čísla (data zatím nejsou). Nový token stínu `shadow-card-lg` (login karta)
 
+- [2026-12-02] [ACC] Zákaznický účet s heslem a vlastní registrací (místo magic linku) — volba uživatele; nákup dál bez registrace, zapomenuté heslo = recovery odkaz
+- [2026-12-02] [ACC] Supabase signups zůstávají vypnuté; účet zakládá server přes `admin.createUser` (email_confirm: false) + `admin.generateLink` a potvrzovací e-mail jde vlastní šablonou přes lib/email; `auth.signUp` zakázané. Registrace i obnova vždy stejná odpověď (bez enumerace)
+- [2026-12-02] [ACC] Člen týmu smí mít zákaznický účet se stejnou auth identitou; řádek `customers` vznikne při potvrzení / prvním přihlášení. `customers` nedává admin přístup, `users` nedává zákaznická data; smazání zákaznického účtu člena týmu jen odpojí `customers`, auth účet zůstane
+- [2026-12-02] [ACC] Marketingový souhlas se při registraci nesbírá — přesunuto do F3 (spolu s připojením objednávek)
+- [2026-12-02] [ACC] Throttle (`auth_throttle`, atomický upsert, klíč = sha256) zavedený hned, ne až v F7 — veřejná registrace a odesílání e-mailů potřebují ochranu od prvního dne
+- [2026-12-02] [ACC] guard-first MAX_PUBLIC 6 → 10 (registrace, přihlášení, zapomenuté heslo, zákaznické verify) — veřejné akce před identitou; plán schválen uživatelem 2026-12-02
+
 # Odloženo
-- [F3] serverové zakládání zákaznických auth účtů — signups jsou vypnuté
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
 - [F5] šifrované uložení CAPI tokenu per org — mimo F0
-- [F7] rate limit na login, magic link a přijetí pozvánky — SPEC řadí ochrany do F7
-- [F3] zákaznické auth účty se přihlašují mimo admin login (login odmítá účty bez users)
+- [F7] rate limit na týmový login, magic link a přijetí pozvánky — SPEC řadí ochrany do F7 (zákaznické akce mají throttle od ACC)
+- [F7] mazání nepotvrzených zákaznických účtů starších 7 dní (cron)
+- [F3] změna e-mailu a hesla z profilu zákazníka
+- [F3] připojení objednávek k zákaznickému účtu podle ověřeného e-mailu, marketingový souhlas
 - [po v1] virtuální fronta, sedadla, přeprodej (velké akce), EN jazyk
 - [nyní ne] box office, refund self-service
 - [po v1] merchandise, AI prognóza prodejů, odečet rozpočtu na reklamu z výplaty (Stripe account debit)
