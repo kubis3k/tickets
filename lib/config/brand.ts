@@ -9,14 +9,14 @@ export type Brand = {
   };
 };
 
-/** Jediné místo, kde smí být název produktu a doména. Název ještě není finální. */
+/** Jediné místo, kde smí být název produktu a doména. Barvy podle docs/DESIGN.md. */
 export const brand: Brand = {
-  name: "GlobaalTicket",
-  domain: "tickets.3lwave.cz",
+  name: "Livedrop",
+  domain: "livedrop.cz",
   logoPath: "/logo.svg",
   colors: {
-    primary: "#111111",
-    primaryForeground: "#fafafa",
-    accent: "#f5f5f5",
+    primary: "#3D3DFF",
+    primaryForeground: "#FFFFFF",
+    accent: "#F6F6F9",
   },
 };
