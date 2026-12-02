@@ -26,7 +26,7 @@ export function EmptyState({
       className={cn(
         "flex flex-col items-center gap-4 rounded-card border border-dashed px-6 py-12 text-center",
         onDark
-          ? "border-paper/40 bg-transparent text-paper"
+          ? "border-night-muted/40 bg-transparent text-paper"
           : "border-line-strong bg-paper text-ink",
         className,
       )}
@@ -35,7 +35,7 @@ export function EmptyState({
         <span
           className={cn(
             "flex size-12 items-center justify-center rounded-pill",
-            onDark ? "bg-paper/10 text-lime" : "bg-accent-soft text-accent",
+            onDark ? "bg-night-raised text-accent-night" : "bg-accent-soft text-accent",
           )}
         >
           <Icon className="size-6" aria-hidden="true" />

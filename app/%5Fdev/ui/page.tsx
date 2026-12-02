@@ -24,22 +24,26 @@ export const metadata: Metadata = {
 };
 
 const swatches: ReadonlyArray<{ token: string; hex: string }> = [
-  { token: "ink", hex: "#0B0B12" },
+  { token: "ink", hex: "#181129" },
   { token: "paper", hex: "#FFFFFF" },
-  { token: "canvas", hex: "#F6F6F9" },
-  { token: "line", hex: "#ECECF2" },
-  { token: "line-strong", hex: "#DADAE3" },
-  { token: "muted", hex: "#5B5B6B" },
-  { token: "muted-2", hex: "#6E6E7E" },
-  { token: "accent", hex: "#3D3DFF" },
-  { token: "accent-soft", hex: "#F0F0FF" },
-  { token: "lime", hex: "#C6F432" },
+  { token: "canvas", hex: "#F7F7FC" },
+  { token: "line", hex: "#ECEAF4" },
+  { token: "line-strong", hex: "#DAD6E6" },
+  { token: "muted", hex: "#5E5873" },
+  { token: "muted-2", hex: "#6E6880" },
+  { token: "accent", hex: "#8B00FF" },
+  { token: "accent-soft", hex: "#F3E8FF" },
   { token: "warn-bg", hex: "#FFF6E8" },
   { token: "warn-fg", hex: "#5A3A00" },
   { token: "danger", hex: "#B4441C" },
   { token: "success", hex: "#3FAE2A" },
   { token: "success-bg", hex: "#E6F8D0" },
   { token: "success-fg", hex: "#2F5A00" },
+  { token: "night", hex: "#12051F" },
+  { token: "night-surface", hex: "#1D0C2E" },
+  { token: "night-raised", hex: "#26123A" },
+  { token: "night-muted", hex: "#B9B0CC" },
+  { token: "accent-night", hex: "#B152FF" },
 ];
 
 const statuses: ReadonlyArray<EventStatus> = ["draft", "on_sale", "sold_out", "past", "cancelled"];
@@ -93,9 +97,9 @@ export default function DevUiPage() {
         </Section>
 
         <Section title="Typografie">
-          <div className="border-line bg-paper flex flex-col gap-3 rounded-card border p-5">
-            <p className="font-display text-[46px] font-extrabold">Název akce 46</p>
-            <p className="font-display text-2xl font-bold">Nadpis sekce 24</p>
+          <div className="bg-paper flex flex-col gap-3 rounded-card p-5 shadow-card">
+            <p className="font-display text-[40px]">Název akce 40</p>
+            <p className="font-display text-2xl">Nadpis sekce 24</p>
             <p className="text-base">Tělo textu Inter 16: Příliš žluťoučký kůň úpěl ďábelské ódy.</p>
             <p className="text-sm">Tělo textu Inter 14 s diakritikou: ěščřžýáíé ĚŠČŘŽÝÁÍÉ.</p>
             <p className="text-muted text-[13px]">Popisek 13 v barvě muted</p>
@@ -163,7 +167,7 @@ export default function DevUiPage() {
                 <CardDescription>Popis v barvě muted.</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm">Obsah karty, okraj line, radius 16, bez stínu.</p>
+                <p className="text-sm">Obsah karty, shadow-card, radius 16, bez okraje.</p>
               </CardContent>
             </Card>
             <div className="bg-warn-bg text-warn-fg rounded-card p-5 text-sm">
@@ -178,7 +182,7 @@ export default function DevUiPage() {
               <EventStatusBadge key={s} status={s} />
             ))}
             <Badge variant="accent">Accent</Badge>
-            <Badge variant="lime">Nové</Badge>
+            <Badge variant="accent">Nové</Badge>
           </div>
         </Section>
 

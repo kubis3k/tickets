@@ -13,14 +13,14 @@ export function KpiCard({ label, value, highlighted = false, className }: KpiCar
     <div
       data-slot="kpi-card"
       className={cn(
-        "flex flex-col gap-2 rounded-card border p-5",
-        highlighted ? "border-ink bg-ink" : "border-line bg-paper",
+        "flex flex-col gap-2 rounded-card p-5 shadow-card",
+        highlighted ? "bg-accent" : "bg-paper",
         className
       )}
     >
       <span
         className={cn(
-          "text-[11px] font-semibold tracking-wider uppercase",
+          "text-[11px] font-semibold",
           highlighted ? "text-paper" : "text-muted"
         )}
       >
@@ -28,8 +28,8 @@ export function KpiCard({ label, value, highlighted = false, className }: KpiCar
       </span>
       <span
         className={cn(
-          "font-display text-[44px] font-extrabold",
-          highlighted ? "text-lime" : "text-ink"
+          "font-display text-[44px]",
+          highlighted ? "text-paper" : "text-ink"
         )}
       >
         {value}

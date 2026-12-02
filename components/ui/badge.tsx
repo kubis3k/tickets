@@ -14,7 +14,6 @@ const badgeVariants = cva(
         past: "bg-canvas text-muted-2",
         cancelled: "border border-danger bg-paper text-danger",
         accent: "bg-accent-soft text-accent",
-        lime: "bg-lime text-ink",
       },
     },
     defaultVariants: { variant: "accent" },

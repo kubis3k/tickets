@@ -18,7 +18,7 @@ export function PosterCard({ event, className }: { event: PosterEvent; className
       href={event.href}
       data-slot="poster-card"
       className={cn(
-        "group flex flex-col gap-3 rounded-poster outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+        "group flex flex-col gap-3 rounded-poster shadow-card outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         className
       )}
     >
@@ -35,10 +35,10 @@ export function PosterCard({ event, className }: { event: PosterEvent; className
         ) : null}
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold tracking-wide text-accent uppercase">
+        <span className="text-sm font-semibold text-accent">
           {event.dateLabel}
         </span>
-        <span className="font-display text-3xl font-extrabold text-ink">{event.title}</span>
+        <span className="font-display text-3xl text-ink">{event.title}</span>
         <span className="text-base font-semibold text-ink">{event.venue}</span>
       </div>
     </Link>
