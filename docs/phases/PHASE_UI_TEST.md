@@ -12,7 +12,7 @@ Potřebuješ: prohlížeč s DevTools (F12), mobil nebo v DevTools režim zaří
 - [ ] `PREVIEW/kontakt`. Očekávané: „Bude doplněno" (kontakt provozovatele je zatím placeholder).
 - [ ] `PREVIEW/obchodni-podminky` a `/ochrana-udaju`. Očekávané: viditelná verze a štítek „Návrh".
 - [ ] `PREVIEW/cookies`. Očekávané: text pro návštěvníky, žádná poznámka „pro vývoj".
-- [ ] Fonty: F12 → Network, obnov stránku (Ctrl+R), do filtru napiš `fonts.googleapis`. Očekávané: žádný požadavek. Nadpisy jsou úzké tučné (Barlow), běžný text Inter.
+- [ ] Fonty: F12 → Network, obnov stránku (Ctrl+R), do filtru napiš `fonts.googleapis`. Očekávané: žádný požadavek. Celé písmo je Inter (nadpisy tučné, logo „livedrop" s fialovou tečkou).
 
 ## 2. Přihlášení
 

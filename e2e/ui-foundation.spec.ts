@@ -20,7 +20,7 @@ test.describe("storefront a právní stránky", () => {
     expect(res?.status()).toBe(200);
     const header = page.locator("header").first();
     await expect(header.getByRole("link", { name: cs.storefront.myTickets })).toBeVisible();
-    await expect(header.locator("a[href='/']")).toBeVisible();
+    await expect(header.getByRole("link", { name: "Livedrop" })).toBeVisible();
   });
 
   test("všechny odkazy v patičce vedou na 200 (mimo mailto)", async ({ page, request }) => {
