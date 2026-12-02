@@ -3,47 +3,39 @@ import { cn } from "@/lib/utils"
 
 type LogoProps = {
   size?: "sm" | "md"
-  /** Varianta pro tmavé pozadí: text v barvě paper. */
+  /** Varianta pro tmavé pozadí: text v barvě paper, tečka accent-night. */
   onDark?: boolean
   className?: string
 }
 
 const sizes = {
-  sm: { box: "size-6", text: "text-xl" },
-  md: { box: "size-8", text: "text-[28px]" },
+  sm: { text: "text-xl", dot: "size-1.5" },
+  md: { text: "text-[28px]", dot: "size-2" },
 } as const
 
+/** Wordmark z brand.name (malá písmena přes CSS) s akcentovou tečkou jako horním indexem. */
 export function Logo({ size = "md", onDark = false, className }: LogoProps) {
   const s = sizes[size]
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <svg
-        viewBox="0 0 28 28"
-        className={cn(s.box, "shrink-0")}
-        aria-hidden="true"
-        focusable="false"
-      >
-        <rect width="28" height="28" rx="7" className="fill-accent" />
-        <path
-          d="M14 7.5v12M9 14.5l5 5 5-5"
-          fill="none"
-          stroke="currentColor"
-          className="text-paper"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="22" cy="6" r="2.5" className="fill-lime" />
-      </svg>
+    <span
+      role="img"
+      aria-label={brand.name}
+      className={cn(
+        "inline-flex items-start gap-0.5 font-display lowercase",
+        s.text,
+        onDark ? "text-paper" : "text-ink",
+        className
+      )}
+    >
+      <span aria-hidden="true">{brand.name}</span>
       <span
+        aria-hidden="true"
         className={cn(
-          "font-display font-extrabold",
-          s.text,
-          onDark ? "text-paper" : "text-ink"
+          "mt-1 shrink-0 rounded-pill",
+          s.dot,
+          onDark ? "bg-accent-night" : "bg-accent"
         )}
-      >
-        {brand.name}
-      </span>
+      />
     </span>
   )
 }

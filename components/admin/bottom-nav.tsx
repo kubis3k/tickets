@@ -28,7 +28,7 @@ export function BottomNav({ target }: { target: NavTarget }) {
             key={e.key}
             href={e.href}
             aria-current={e.active ? "page" : undefined}
-            className={cn(itemClass, e.active ? "text-accent" : "text-ink")}
+            className={cn(itemClass, e.active ? "bg-accent-soft text-accent" : "text-ink")}
           >
             <Icon className="size-6 shrink-0" aria-hidden="true" />
             <span className="max-w-full truncate text-[11px] font-semibold">{e.label}</span>

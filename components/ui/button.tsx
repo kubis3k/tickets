@@ -4,22 +4,22 @@ import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-danger [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-pill min-h-11 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-danger [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        // primární: ink na paper (výchozí)
-        default: "bg-ink text-paper hover:bg-ink/90",
-        primary: "bg-ink text-paper hover:bg-ink/90",
+        // primární: fialová pilulka s glow (výchozí)
+        default: "bg-accent font-bold text-paper shadow-glow hover:bg-accent/90",
+        primary: "bg-accent font-bold text-paper shadow-glow hover:bg-accent/90",
         secondary:
           "border border-line-strong bg-paper text-ink hover:bg-canvas",
         // starší název sekundárního tlačítka, zachován kvůli call-sites
         outline: "border border-line-strong bg-paper text-ink hover:bg-canvas",
-        // hlavní CTA, jen na tmavých plochách (nákupní lišta)
-        cta: "bg-lime font-display text-lg font-extrabold text-ink hover:bg-lime/90",
+        // hlavní CTA na tmavé nákupní liště
+        cta: "bg-accent font-bold text-paper shadow-glow hover:bg-accent/90",
         ghost: "text-ink hover:bg-canvas",
         link: "text-accent underline-offset-4 hover:underline",
-        destructive: "bg-danger text-paper hover:bg-danger/90",
+        destructive: "bg-danger font-bold text-paper hover:bg-danger/90",
       },
       size: {
         default: "h-12 px-5 has-[>svg]:px-4",

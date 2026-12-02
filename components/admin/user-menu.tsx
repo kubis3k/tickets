@@ -24,7 +24,7 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={cs.admin.userMenuLabel}
-        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control px-2 text-sm text-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:max-w-56 sm:justify-start sm:px-3"
+        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm text-ink outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:max-w-56 sm:justify-start sm:px-3"
       >
         {/* Na mobilu jen ikona, e-mail by se překrýval s přepínačem organizace. */}
         <CircleUser className="size-6 sm:hidden" aria-hidden="true" />

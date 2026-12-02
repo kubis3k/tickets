@@ -20,7 +20,7 @@ test.describe("storefront a právní stránky", () => {
     expect(res?.status()).toBe(200);
     const header = page.locator("header").first();
     await expect(header.getByRole("link", { name: cs.storefront.myTickets })).toBeVisible();
-    await expect(header.locator("a[href='/']")).toBeVisible();
+    await expect(header.getByRole("link", { name: "Livedrop" })).toBeVisible();
   });
 
   test("všechny odkazy v patičce vedou na 200 (mimo mailto)", async ({ page, request }) => {
@@ -115,7 +115,7 @@ test.describe("scanner náhled", () => {
     await page.goto("/_dev/ui/scan");
     await expect(page.getByRole("status").filter({ hasText: /Online|Offline/ })).toBeVisible();
     const bg = await page
-      .locator("div.bg-ink")
+      .locator("div.bg-night")
       .first()
       .evaluate((e) => getComputedStyle(e).backgroundColor);
     const [r = 255, g = 255, b = 255] = (bg.match(/\d+(\.\d+)?/g) ?? []).map(Number);
