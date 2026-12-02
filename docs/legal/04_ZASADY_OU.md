@@ -27,7 +27,7 @@ Se žádostmi se můžete obrátit na kteréhokoli z nich. Provozovatel vaši ž
 | Měření reklamy (Meta Pixel, Conversions API) | identifikátory cookies, hash e-mailu a telefonu, IP adresa, údaje o nákupu | **souhlas** (cookies) | pořadatel společně s Meta Platforms Ireland Ltd. |
 | Statistika zdrojů návštěvnosti a promotérských odkazů | UTM parametry, kód promotéra, údaje o objednávce (bez identifikace osoby v reportech) | oprávněný zájem | pořadatel |
 | Zákaznický účet | e-mail, jméno, heslo (jen v nevratné hashované podobě u poskytovatele přihlašování Supabase), čas souhlasu s podmínkami a jejich verze, čas potvrzení e-mailu a posledního přihlášení, propojení s objednávkami **[NÁVRH – OVĚŘÍ PRÁVNÍK]** | plnění smlouvy o účtu | provozovatel |
-| Zabezpečení a prevence podvodů | IP adresa, údaje o zařízení, logy; ochrana proti opakovaným pokusům o přihlášení a odeslání e-mailů (jen nevratný otisk e-mailu nebo IP adresy, nejvýš 1 hodinu) **[NÁVRH – OVĚŘÍ PRÁVNÍK]** | oprávněný zájem | provozovatel |
+| Zabezpečení a prevence podvodů | IP adresa, údaje o zařízení, logy; ochrana proti opakovaným pokusům o přihlášení a odeslání e-mailů (jen nevratný otisk e-mailu nebo IP adresy; po uplynutí limitu, nejvýš 1 hodiny, se průběžně maže) **[NÁVRH – OVĚŘÍ PRÁVNÍK]** | oprávněný zájem | provozovatel |
 | Vyřízení reklamací a dotazů | komunikace, údaje o objednávce | plnění smlouvy, právní povinnost | provozovatel a pořadatel |
 
 **Čísla platebních karet nezpracováváme.** Platbu zpracovává společnost Stripe přímo pro pořadatele podle svých [zásad ochrany soukromí](https://stripe.com/privacy).
