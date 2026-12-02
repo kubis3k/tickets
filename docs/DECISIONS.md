@@ -98,6 +98,8 @@
 - [2026-12-02] [ACC] Přihlašovací e-mail zákazníka má `autocomplete="username"`, nové heslo `new-password` — správci hesel
 - [2026-12-02] [ACC] Obrazovky účtu drží arbitrární hodnoty z předlohy /login (`rounded-[20px]`, `text-[32px]`, `text-[13px]`) — tokeny pro ně v DESIGN/globals neexistují; zavedení tokenů a úprava /login je mimo rozsah
 
+- [2026-12-02] [ACC] Mazání nepotvrzených účtů > 7 dní = jeden SQL `DELETE FROM auth.users … RETURNING` s podmínkami (nepotvrzený, starý, bez `users` i `customers`) přes DB klienta, ne read-then-delete přes admin API — souběh nesmí smazat právě potvrzený / týmový účet (security P3). Předpoklad: role DB klienta (`postgres`) smí mazat z `auth.users` (v Supabase standardně ano; agent bez DB to neověřil). Když ne, DELETE selže, účet zůstane a registrace pokračuje (bez rizika smazání)
+
 # Odloženo
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
 - [F5] šifrované uložení CAPI tokenu per org — mimo F0

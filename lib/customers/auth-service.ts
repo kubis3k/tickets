@@ -2,10 +2,14 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { findAuthAccountByEmail, type AuthAccount } from "@/lib/auth/accounts";
+import {
+  deleteStalePendingAccount,
+  findAuthAccountByEmail,
+  type AuthAccount,
+} from "@/lib/auth/accounts";
 import { THROTTLE, hitAll, rule } from "@/lib/auth/throttle";
 import type { CustomerUser } from "@/lib/auth/types";
-import { customers, users } from "@/lib/db/schema";
+import { users } from "@/lib/db/schema";
 import type { AnyDb } from "@/lib/db/types";
 import { detachCustomer, ensureCustomer } from "./accounts";
 import { CUSTOMER_CONFIRM, CUSTOMER_FORGOT, CUSTOMER_LOGIN } from "./paths";
@@ -113,20 +117,24 @@ export function createCustomerAuthService(deps: CustomerAuthDeps) {
   }
 
   /**
-   * Nepotvrzený účet starší 7 dní bez řádku `users` i `customers` se smaže (zásady OÚ).
+   * Nepotvrzený účet starší 7 dní bez řádku `users` i `customers` se smaže (zásady OÚ)
+   * jedním SQL příkazem přes DB klienta (ne admin API, ne „přečti a smaž").
    * Vrací true, když byl smazán (dál se pokračuje jako s neexistujícím účtem).
    */
   async function purgeStalePending(account: AuthAccount): Promise<boolean> {
-    if (account.confirmed || !account.createdAt) return false;
-    if (now().getTime() - account.createdAt.getTime() < PENDING_ACCOUNT_TTL_MS) return false;
-    if (await isTeamMember(account.id)) return false;
-    const [customer] = await deps.db
-      .select({ id: customers.id })
-      .from(customers)
-      .where(eq(customers.authUserId, account.id))
-      .limit(1);
-    if (customer) return false;
-    return deps.admin.deleteUser(account.id);
+    // Rychlé odfiltrování podle přečteného stavu; o smazání rozhoduje až atomický DELETE.
+    if (account.confirmed) return false;
+    try {
+      return await deleteStalePendingAccount(
+        deps.db,
+        account.id,
+        new Date(now().getTime() - PENDING_ACCOUNT_TTL_MS),
+      );
+    } catch {
+      // např. chybějící právo DELETE na auth.users: účet zůstane, registrace pokračuje
+      console.error("stale pending account purge failed");
+      return false;
+    }
   }
 
   async function sendSignupLink(email: string): Promise<void> {

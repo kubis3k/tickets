@@ -160,12 +160,11 @@ describe("register: stejný výsledek pro všechny stavy e-mailu", () => {
   it("nepotvrzený účet starší 7 dní bez users/customers → smaže se a založí znovu", async () => {
     const mail = email();
     const stale = await authUser(mail, false, 8);
-    m.admin.deleteUser.mockImplementationOnce(async (id) => {
-      await t.db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
-      return true;
-    });
     await m.service.register({ email: mail, name: "Jan" }, ip());
-    expect(m.admin.deleteUser).toHaveBeenCalledWith(stale);
+    // smazáno jedním SQL DELETE (ne admin API)
+    expect(m.admin.deleteUser).not.toHaveBeenCalled();
+    const left = await t.db.execute(sql`SELECT id FROM auth.users WHERE id = ${stale}`);
+    expect(left.rows).toHaveLength(0);
     expect(m.admin.createUser).toHaveBeenCalledTimes(1);
     expect(m.mailer.confirm).toHaveBeenCalledTimes(1);
   });
@@ -259,7 +258,9 @@ describe("forgot", () => {
     const mail = email();
     const id = await authUser(mail, false, 8);
     await m.service.forgot(mail, ip());
-    expect(m.admin.deleteUser).toHaveBeenCalledWith(id);
+    const left = await t.db.execute(sql`SELECT id FROM auth.users WHERE id = ${id}`);
+    expect(left.rows).toHaveLength(0);
+    expect(m.admin.generateLink).not.toHaveBeenCalled();
     expect(m.sentCount()).toBe(0);
   });
 });
