@@ -16,6 +16,7 @@ export const RESERVED_SLUGS = [
   "auth",
   "admin",
   "moje-vstupenky",
+  "ucet",
   "obchodni-podminky",
   "ochrana-udaju",
   "cookies",
