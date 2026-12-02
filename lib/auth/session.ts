@@ -29,3 +29,16 @@ export const getAuthSession = cache(async (): Promise<SessionUser | null> => {
   if (error || !data.user?.email) return null;
   return { id: data.user.id, email: data.user.email };
 });
+
+/**
+ * Zákaznická identita: `getUser()` (ověří token na Auth serveru) a potvrzený e-mail.
+ * Řádek v `customers` kontroluje až guard `requireCustomer`; `users` se tu nekontroluje
+ * (zákaznický účet nedává admin přístup a admin guardy jdou přes `getSessionUser`).
+ */
+export const getCustomerSession = cache(async (): Promise<SessionUser | null> => {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+  const user = data.user;
+  if (error || !user?.email || !user.email_confirmed_at) return null;
+  return { id: user.id, email: user.email };
+});

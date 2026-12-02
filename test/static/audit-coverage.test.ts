@@ -15,6 +15,8 @@ const root = process.cwd();
 const EXEMPT: Record<string, string> = {
   "lib/audit/record.ts": "samotný zápis auditu",
   "lib/seed/seed.ts": "seed skript, ne admin mutace (spouští operátor)",
+  "lib/auth/throttle.ts": "technický čítač pokusů (auth_throttle), ne admin mutace",
+  "lib/customers/accounts.ts": "zákaznický profil vlastníka účtu, ne admin mutace (audit_log je pro tým)",
 };
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -126,6 +128,11 @@ describe("audit log: každá mutace v adminu má audit ve stejné funkci", () =>
   });
 
   it("výjimky z auditu jsou jen známé soubory", () => {
-    expect(Object.keys(EXEMPT).sort()).toEqual(["lib/audit/record.ts", "lib/seed/seed.ts"]);
+    expect(Object.keys(EXEMPT).sort()).toEqual([
+      "lib/audit/record.ts",
+      "lib/auth/throttle.ts",
+      "lib/customers/accounts.ts",
+      "lib/seed/seed.ts",
+    ]);
   });
 });
