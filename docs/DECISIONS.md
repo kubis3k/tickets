@@ -116,3 +116,4 @@
 - [UI-gateup] kontrast okraje inputu 3:1 (WCAG 1.4.11) — `line-strong` na bílé je pod 3:1
 - [fáze s výpisem akcí] vyhledávací pole v sekci Program (bez akcí by bylo mrtvé)
 - [UI-gateup] sekce Partneři na úvodní stránce a v patičce (chybí loga)
+- [2026-12-02] [ACC] Hlavička ukazuje účet jen se zákaznickým profilem: `GET /ucet/stav` (no-store, private, jen `{ account: { name, email } | null }`) přes nový guard `requireCustomerOrNull` (bez redirectu, bez `// public:` výjimky; MAX_PUBLIC beze změny). Oprava matoucího stavu u člena týmu, který má Supabase session bez řádku `customers`. Prohlížeč se bez session na endpoint neptá, storefront zůstává statický

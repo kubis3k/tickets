@@ -130,6 +130,23 @@ export function createGuards(deps: GuardDeps) {
   }
 
   /**
+   * Jako `requireCustomer`, ale bez redirectu: `null`, když není potvrzená session nebo řádek
+   * `customers`. Jen pro zobrazení stavu v hlavičce (`/ucet/stav`); nic nepovoluje.
+   */
+  async function requireCustomerOrNull(): Promise<CustomerUser | null> {
+    const session = await deps.getCustomerSession();
+    if (!session) return null;
+    const customer = await deps.getRepo().findCustomer(session.id);
+    if (!customer) return null;
+    return {
+      id: session.id,
+      email: session.email,
+      customerId: customer.id,
+      name: customer.name,
+    };
+  }
+
+  /**
    * Jakákoli přihlášená session (zákazník i člen týmu bez `customers`), jinak redirect na
    * přihlášení zákazníka. Jen pro odhlášení ze storefrontu; nedává přístup k žádným datům.
    */
@@ -148,6 +165,7 @@ export function createGuards(deps: GuardDeps) {
     requireOrgRoleBySlug,
     requireDoor,
     requireCustomer,
+    requireCustomerOrNull,
     requireCustomerSession,
   };
 }
@@ -178,4 +196,5 @@ export const requireOrgRole = guards.requireOrgRole;
 export const requireOrgRoleBySlug = guards.requireOrgRoleBySlug;
 export const requireDoor = guards.requireDoor;
 export const requireCustomer = guards.requireCustomer;
+export const requireCustomerOrNull = guards.requireCustomerOrNull;
 export const requireCustomerSession = guards.requireCustomerSession;
