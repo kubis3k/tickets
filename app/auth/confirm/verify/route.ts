@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientEnv } from "@/lib/config/env.client";
+import { loginErrorUrl } from "@/lib/auth/login-error";
 import { isInviteNext, safeNext } from "@/lib/auth/redirect";
 import { getAuthRepo } from "@/lib/auth/repo";
 import { createSupabaseServerClient } from "@/lib/auth/supabase-server";
@@ -20,7 +21,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     origin !== new URL(getClientEnv().NEXT_PUBLIC_APP_URL).origin ||
     (fetchSite !== null && fetchSite !== "same-origin")
   ) {
-    return new NextResponse(null, { status: 403 });
+    // Žádné verifyOtp, žádná session: jen 303 na přihlášení s hláškou.
+    return redirectTo(loginErrorUrl("expired"));
   }
 
   const form = await request.formData();
@@ -29,7 +31,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     type: form.get("type") ?? undefined,
     next: form.get("next") ?? undefined,
   });
-  if (!parsed.success) return redirectTo("/login?error=callback");
+  if (!parsed.success) return redirectTo(loginErrorUrl("callback"));
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.verifyOtp({
@@ -37,13 +39,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     type: parsed.data.type,
   });
   const userId = error ? null : (data.user?.id ?? null);
-  if (!userId) return redirectTo("/login?error=callback");
+  if (!userId) return redirectTo(loginErrorUrl("expired"));
 
   // Auth účet bez řádku v `users` do administrace nepatří.
   // Výjimka: návrat na přijetí pozvánky (řádek v `users` vznikne až při přijetí).
   if (!(await getAuthRepo().findAppUser(userId)) && !isInviteNext(parsed.data.next)) {
     await supabase.auth.signOut();
-    return redirectTo("/login?error=callback");
+    return redirectTo(loginErrorUrl("no_account"));
   }
 
   return redirectTo(safeNext(parsed.data.next));

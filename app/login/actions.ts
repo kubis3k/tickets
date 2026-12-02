@@ -33,7 +33,7 @@ export async function signInWithPasswordAction(
   // Výjimka: návrat na přijetí pozvánky (řádek v `users` vznikne až při přijetí).
   if (!appUser && !isInviteNext(parsed.data.next)) {
     await supabase.auth.signOut();
-    return { error: cs.auth.invalidCredentials };
+    return { error: cs.auth.errors.no_account.text };
   }
 
   redirect(safeNext(parsed.data.next));

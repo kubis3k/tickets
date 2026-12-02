@@ -68,7 +68,32 @@ describe("GET /auth/callback", () => {
     findAppUser.mockResolvedValue(null);
     exchangeCodeForSession.mockResolvedValue({ data: { user: { id: "ghost" } }, error: null });
     const res = await GET(req("code=c1&next=%2Fadmin"));
-    expect(res.headers.get("location")).toContain("/login?error=callback");
+    expect(res.headers.get("location")).toContain("/login?error=no_account");
     expect(signOut).toHaveBeenCalled();
+  });
+
+  it.each(["otp_expired", "flow_state_expired", "flow_state_not_found"])(
+    "exchangeCodeForSession s kódem %s → expired",
+    async (code) => {
+      exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { code } });
+      const res = await GET(req("code=c1&next=%2Fadmin"));
+      expect(res.headers.get("location")).toContain("/login?error=expired");
+    },
+  );
+
+  it("jiná chyba exchangeCodeForSession → callback", async () => {
+    exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { code: "x" } });
+    const res = await GET(req("code=c1"));
+    expect(res.headers.get("location")).toContain("/login?error=callback");
+  });
+
+  it("query error_code=otp_expired od Supabase → expired", async () => {
+    const res = await GET(req("error=access_denied&error_code=otp_expired"));
+    expect(res.headers.get("location")).toContain("/login?error=expired");
+  });
+
+  it("jiný error_code → callback", async () => {
+    const res = await GET(req("error=access_denied&error_code=other"));
+    expect(res.headers.get("location")).toContain("/login?error=callback");
   });
 });

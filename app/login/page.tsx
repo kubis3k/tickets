@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         <CardContent className="space-y-4">
           {first(params.error) ? (
             <p role="alert" className="text-destructive text-sm">
-              {cs.auth.callbackError}
+              {cs.auth.errors.callback.text}
             </p>
           ) : null}
           <LoginForm next={next} />

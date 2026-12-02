@@ -13,6 +13,7 @@ describe("safeNext", () => {
     "/%0d%0a" + "\r\nx",
     "/ad\tmin",
     "",
+    "/",
   ])("odmítne %j", (value) => {
     expect(safeNext(value)).toBe("/admin");
   });

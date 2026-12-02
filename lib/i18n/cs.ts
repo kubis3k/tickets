@@ -102,7 +102,14 @@ export const cs = {
     magicLinkSent: "Pokud je e-mail registrovaný, poslali jsme na něj přihlašovací odkaz.",
     invalidCredentials: "Neplatné přihlašovací údaje",
     invalidEmail: "Zadejte platný e-mail",
-    callbackError: "Přihlášení se nezdařilo. Zkuste to prosím znovu.",
+    errors: {
+      expired: { text: "Odkaz vypršel nebo už byl použit.", action: "Pošli si nový" },
+      callback: { text: "Přihlášení se nepovedlo.", action: "Zkus to znovu" },
+      no_account: {
+        text: "Tenhle e-mail nemá přístup do administrace.",
+        action: "Napiš správci své organizace",
+      },
+    },
     confirmTitle: "Dokončení přihlášení",
     confirmText: "Pro dokončení přihlášení potvrďte pokračování.",
     confirmContinue: "Pokračovat v přihlášení",

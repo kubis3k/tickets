@@ -16,6 +16,7 @@ vi.mock("@/lib/auth/supabase-server", () => ({
 const findAppUser = vi.fn();
 vi.mock("@/lib/auth/repo", () => ({ getAuthRepo: () => ({ findAppUser }) }));
 
+import { cs } from "@/lib/i18n/cs";
 import { signInWithPasswordAction } from "./actions";
 
 const form = (next: string) => {
@@ -44,8 +45,15 @@ describe("signInWithPasswordAction: session bez řádku v users", () => {
 
   it("next=/admin odhlásí", async () => {
     const res = await signInWithPasswordAction({}, form("/admin"));
-    expect(res.error).toBeDefined();
+    expect(res.error).toBe(cs.auth.errors.no_account.text);
     expect(signOut).toHaveBeenCalled();
+  });
+
+  it("špatné heslo zůstává obecné invalidCredentials", async () => {
+    signInWithPassword.mockResolvedValue({ data: { user: null }, error: { message: "x" } });
+    const res = await signInWithPasswordAction({}, form("/admin"));
+    expect(res.error).toBe(cs.auth.invalidCredentials);
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it("podvržené next (//invite/x, /invitex) odhlásí", async () => {
