@@ -48,11 +48,25 @@
 - [2026-11-28] [F0] E2E jen proti localhostu a testovacímu Supabase, bez úklidu
 - [2026-11-28] [F0] Šablona magic linku `{{ .RedirectTo }}&token_hash=…&type=email`. Redirect URLs jen localhost, produkce a team-scoped preview, nikdy `*.vercel.app`
 - [2026-11-28] [F0] `RESEND_API_KEY` a `EMAIL_FROM` jsou povinné jen pro driver resend
+- [2026-12-02] [prod] Produkce běží na livedrop.cz (Vercel projekt livedrop, Supabase projekt livedrop eu-west-1). Migrace + seed se spouští v build příkazu jen pro production
+- [2026-11-27] [prep] Provize výchozí 10 % z ceny po slevě, individuálně níž
+- [2026-11-27] [prep] Platformu bude provozovat nová s.r.o. (ne GEP), má vlastní účetní
+- [2026-11-27] [prep] Checkout přímo na stránce (Payment Element), rezervace 10 min
+- [2026-11-27] [prep] Vstupenky: PDF + stránka objednávky + Apple/Google Wallet ve v1
+- [2026-11-27] [prep] Scanner na mobilech týmu
+- [2026-11-27] [prep] Promotérské odkazy ve v1; virtuální fronta, sedadla a přeprodej po v1 pro velké akce; box office ne teď; BilanxFlow ne
+- [2026-11-27] [prep] Promotéři: portál s loginem, jeden účet napříč pořadateli, pozvánka + přihláška, přiřazení per akce, odkaz i kód (sleva volitelně), % z ceny po slevě vč. DPH + nefinanční milníky, last-click 30 dnů s předností kódu, výplatu řeší pořadatel
+- [2026-11-27] [prep] Administrace pořadatele po vzoru struktury Eventlooku (vlastní design); věk zákazníků nesbíráme; rozpočet na reklamu ve v1 fakturovat zvlášť
+- [2026-11-27] [prep] Značka: **Livedrop** (samostatná, ne pod 3Lwave). Doména livedrop.cz (při ověření volná), ostatní TLD obsazené. Ochrannou známku ověří advokát. Do registrace domény běží na tickets.3lwave.cz
+- [2026-11-27] [prep] Vizuál: světlý, čistý; akcent ultramarín #3D3DFF (návrh, potvrdí se na mockupu); oranžová vyloučena kvůli záměně s Eventlookem
+- [2026-12-02] [prep] Vzhled v2: světlý základ, Barlow Condensed (velká písmena) na nadpisy, Inter na UI, ultramarín #3D3DFF + limetka #C6F432, tmavá nákupní lišta, plakát 4:5, line-up s fotkami. Detail v docs/DESIGN.md
 
 # Odloženo
-- [po v1] box office, virtuální fronta, sedadla, Wallet passy, BilanxFlow napojení, EN jazyk
 - [F3] serverové zakládání zákaznických auth účtů — signups jsou vypnuté
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
 - [F5] šifrované uložení CAPI tokenu per org — mimo F0
 - [F7] rate limit na login, magic link a přijetí pozvánky — SPEC řadí ochrany do F7
 - [F3] zákaznické auth účty se přihlašují mimo admin login (login odmítá účty bez users)
+- [po v1] virtuální fronta, sedadla, přeprodej (velké akce), EN jazyk
+- [nyní ne] box office, refund self-service
+- [po v1] merchandise, AI prognóza prodejů, odečet rozpočtu na reklamu z výplaty (Stripe account debit)

@@ -1,4 +1,4 @@
-# GlobaalTicket — instrukce pro Claude Code
+# Livedrop — instrukce pro Claude Code
 
 Ticketingový systém pro 3Lwave/Northevents a partnery na pozvánku. Prodej vstupenek přes Stripe Connect, QR check-in, daňové doklady, Meta CAPI.
 **Specifikace: `docs/SPEC.md`. Je závazná.** Zadání aktuální fáze: `docs/phases/PHASE_<N>.md`.
@@ -73,9 +73,13 @@ Tier se nesmí snížit „protože je to malá změna". Jednořádková změna 
 - Nikdy nečti, nevypisuj ani necommituj `.env*`. Hodnoty znáš jen jako názvy proměnných z `.env.example`.
 - Žádné tokeny, connection stringy ani osobní údaje zákazníků v logu.
 
+**Právo**
+- Body z `docs/legal/00_PRAVNI_RAMEC.md` §7, které se týkají aktuální fáze, jsou součástí Definition of Done. Změny v checkoutu, e-mailech, cookies a datech zákazníků kontroluje `security-auditor` i proti tomuto checklistu.
+
 **Rozsah**
 - Dělej jen to, co patří do aktuální fáze. Co patří jinam, zapiš do `docs/DECISIONS.md` → „Odloženo".
-- Branding (název, doména, logo) jen z `lib/config/brand.ts`. Název produktu ještě není finální.
+- Branding (název, doména, logo) jen z `lib/config/brand.ts`. Značka: Livedrop.
+- UI jen podle `docs/DESIGN.md` (tokeny, písma, komponenty). Žádné barvy ani velikosti mimo tokeny.
 
 ---
 
