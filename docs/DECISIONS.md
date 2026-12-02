@@ -106,6 +106,8 @@
 - [2026-12-02] [UI-eventlook] Nadpis přehledu je „Přehled" (název organizace a stav Živě jsou pod ním), klíč `orgAdmin.dashboardTitle` zrušen a e2e `invite-flow` upraven na nový nadpis; e2e s DB se v tomto kroku nespouštělo
 - [2026-12-02] [UI-eventlook] Bento, karusel a filtr akcí jsou jen komponenty + ukázka v `/_dev/ui` s lokálními SVG plakáty (`public/_dev`); na úvodní stránku nejdou, dokud nejsou data akcí
 - [2026-12-02] [UI-eventlook] Segmentový přepínač období, obnovení (`router.refresh()`) a „Živě · aktualizováno" (čas z renderu, Europe/Prague) jsou zatím bez dat; sparkline je prázdné SVG místo
+- [2026-12-02] [UI-eventlook] Plakát „Summer Opening — LOUDZ1" (21. 5. 2027, Letní kino Chomutov) je na přání uživatele hlavní ukázková akce v `/_dev/ui`. Soubory v `public/_dev/` jsou dostupné i v produkci (guard kryje jen stránku) — vědomě přijato, jde o propagační plakát veřejné akce; neveřejné podklady do `public/_dev` nedávat
+- [2026-12-02] [UI-eventlook] Segmentový přepínač má výšku 32–36 px (pod 44 px): sekundární ovládání na desktopu, na mobilu jde i šipkami klávesnice — výjimka z touch targetu, při datech přehodnotit
 
 # Odloženo
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
