@@ -8,8 +8,8 @@ import { cs } from "@/lib/i18n/cs";
 type CheckEmailProps = {
   /** Adresa z klientského stavu; server ji nevrací. */
   email: string;
-  /** Znovu odešle odkaz na stejnou adresu. */
-  onResend: () => Promise<void> | void;
+  /** Znovu odešle odkaz na stejnou adresu; vrací, zda se odeslání povedlo. */
+  onResend: () => Promise<{ ok: boolean }>;
   /** Návrat k zadání jiného e-mailu. */
   onChangeEmail: () => void;
 };
@@ -18,6 +18,7 @@ export function CheckEmail({ email, onResend, onChangeEmail }: CheckEmailProps) 
   const [readyAt, setReadyAt] = useState(() => Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
   const [remaining, setRemaining] = useState(RESEND_COOLDOWN_SECONDS);
   const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const tick = () => setRemaining(remainingSeconds(readyAt, Date.now()));
@@ -29,8 +30,10 @@ export function CheckEmail({ email, onResend, onChangeEmail }: CheckEmailProps) 
   function resend() {
     if (remaining > 0 || pending) return;
     startTransition(async () => {
-      await onResend();
-      setReadyAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
+      const result = await onResend();
+      setFailed(!result.ok);
+      // Při chybě se odpočet neresetuje.
+      if (result.ok) setReadyAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
     });
   }
 
@@ -50,10 +53,22 @@ export function CheckEmail({ email, onResend, onChangeEmail }: CheckEmailProps) 
       >
         {t.resend}
       </Button>
-      <p aria-live="polite" className="text-muted text-sm">
-        {remaining > 0 ? t.resendIn(remaining) : ""}
+      {failed ? (
+        <p role="alert" className="text-danger text-sm">
+          {t.resendFailed}
+        </p>
+      ) : null}
+      {/* Odpočet bez live regionu (hlásil by se každou sekundu); oznamuje se jen změna stavu. */}
+      <p className="text-muted text-sm">{remaining > 0 ? t.resendIn(remaining) : ""}</p>
+      <p role="status" className="sr-only">
+        {remaining === 0 ? t.resendReady : ""}
       </p>
-      <Button type="button" variant="link" className="h-auto p-0" onClick={onChangeEmail}>
+      <Button
+        type="button"
+        variant="link"
+        className="inline-flex h-auto min-h-11 items-center p-0"
+        onClick={onChangeEmail}
+      >
         {t.useOther}
       </Button>
     </div>

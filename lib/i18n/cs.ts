@@ -54,7 +54,6 @@ export const cs = {
     more: "Více",
     moreTitle: "Další sekce",
     switcherLabel: "Přepnout organizaci",
-    switcherCurrent: "Aktuální organizace",
     platformLink: "Správa platformy",
     userMenuLabel: "Uživatelské menu",
     nav: {
@@ -107,6 +106,8 @@ export const cs = {
       resend: "Poslat znovu",
       resendIn: (seconds: number) => `Znovu můžeš poslat za ${seconds} s`,
       useOther: "Použít jiný e-mail",
+      resendFailed: "Odkaz se nepodařilo poslat. Zkus to prosím za chvíli znovu.",
+      resendReady: "Můžeš poslat znovu.",
     },
     sendMagicLink: "Poslat přihlašovací odkaz",
     magicLinkSent: "Pokud je e-mail registrovaný, poslali jsme na něj přihlašovací odkaz.",

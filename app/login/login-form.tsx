@@ -14,31 +14,35 @@ const initial: LoginFormState = {};
 export function LoginForm({ next }: { next: string }) {
   const [mode, setMode] = useState<"link" | "password">("link");
   const [sentEmail, setSentEmail] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [pwState, pwAction, pwPending] = useActionState(signInWithPasswordAction, initial);
-  const [mlState, mlAction, mlPending] = useActionState(
-    async (prev: LoginFormState, formData: FormData): Promise<LoginFormState> => {
-      const email = String(formData.get("email") ?? "").trim();
-      const result = await sendMagicLinkAction(prev, formData);
-      // Adresu drží jen klient; server ji nevrací.
-      setSentEmail(result.message ? email : null);
-      return result;
-    },
-    initial,
-  );
+  const [mlState, mlAction, mlPending] = useActionState(sendMagicLinkAction, initial);
 
-  async function resend(email: string): Promise<void> {
+  // Adresu drží jen klient (server ji nevrací); obrazovku určuje výsledek akce.
+  function submitMagicLink(formData: FormData): void {
+    setSentEmail(String(formData.get("email") ?? "").trim());
+    setEditing(false);
+    mlAction(formData);
+  }
+
+  async function resend(email: string): Promise<{ ok: boolean }> {
     const data = new FormData();
     data.set("email", email);
     data.set("next", next);
-    await sendMagicLinkAction(initial, data);
+    try {
+      const result = await sendMagicLinkAction(initial, data);
+      return { ok: !result.error };
+    } catch {
+      return { ok: false };
+    }
   }
 
-  if (mode === "link" && sentEmail !== null) {
+  if (mode === "link" && mlState.message && sentEmail !== null && !editing) {
     return (
       <CheckEmail
         email={sentEmail}
         onResend={() => resend(sentEmail)}
-        onChangeEmail={() => setSentEmail(null)}
+        onChangeEmail={() => setEditing(true)}
       />
     );
   }
@@ -71,7 +75,7 @@ export function LoginForm({ next }: { next: string }) {
             {cs.auth.signIn}
           </Button>
         </form>
-        <Button type="button" variant="link" className="h-auto p-0" onClick={() => setMode("link")}>
+        <Button type="button" variant="link" className="inline-flex h-auto min-h-11 items-center p-0" onClick={() => setMode("link")}>
           {cs.auth.useMagicLink}
         </Button>
       </div>
@@ -80,7 +84,7 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <div className="space-y-4">
-      <form action={mlAction} className="space-y-4">
+      <form action={submitMagicLink} className="space-y-4">
         <input type="hidden" name="next" value={next} />
         <p className="text-muted text-sm">{cs.auth.magicLinkHint}</p>
         <div className="space-y-2">
@@ -96,7 +100,7 @@ export function LoginForm({ next }: { next: string }) {
           {cs.auth.sendMagicLink}
         </Button>
       </form>
-      <Button type="button" variant="link" className="h-auto p-0" onClick={() => setMode("password")}>
+      <Button type="button" variant="link" className="inline-flex h-auto min-h-11 items-center p-0" onClick={() => setMode("password")}>
         {cs.auth.usePassword}
       </Button>
     </div>

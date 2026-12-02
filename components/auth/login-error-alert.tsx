@@ -19,7 +19,7 @@ export function LoginErrorAlert({ code }: { code: LoginError }) {
       {code === "no_account" ? (
         <p>{action}</p>
       ) : (
-        <button type="button" onClick={focusEmail} className="font-semibold underline">
+        <button type="button" onClick={focusEmail} className="inline-flex min-h-11 items-center font-semibold underline">
           {action}
         </button>
       )}
