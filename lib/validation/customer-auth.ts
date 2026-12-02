@@ -23,9 +23,12 @@ export function customerNext(next: string | null | undefined): string {
   return parsed.success ? parsed.data : CUSTOMER_HOME;
 }
 
+/**
+ * Registrace bez hesla: heslo si zákazník vytvoří až po potvrzení e-mailu (jinak by šlo
+ * předregistrovat cizí e-mail se známým heslem).
+ */
 export const registerSchema = z.object({
   email,
-  password,
   name: z.string().trim().min(1).max(100),
   terms: z.literal(true),
 });

@@ -129,6 +129,16 @@ export function createGuards(deps: GuardDeps) {
     };
   }
 
+  /**
+   * Jakákoli přihlášená session (zákazník i člen týmu bez `customers`), jinak redirect na
+   * přihlášení zákazníka. Jen pro odhlášení ze storefrontu; nedává přístup k žádným datům.
+   */
+  async function requireCustomerSession(): Promise<SessionUser> {
+    const user = await deps.getAuthSession();
+    if (!user) redirect(customerLoginUrl(await deps.getCurrentPath()));
+    return user;
+  }
+
   return {
     requireAuthenticated,
     requireAuthSession,
@@ -138,6 +148,7 @@ export function createGuards(deps: GuardDeps) {
     requireOrgRoleBySlug,
     requireDoor,
     requireCustomer,
+    requireCustomerSession,
   };
 }
 
@@ -167,3 +178,4 @@ export const requireOrgRole = guards.requireOrgRole;
 export const requireOrgRoleBySlug = guards.requireOrgRoleBySlug;
 export const requireDoor = guards.requireDoor;
 export const requireCustomer = guards.requireCustomer;
+export const requireCustomerSession = guards.requireCustomerSession;

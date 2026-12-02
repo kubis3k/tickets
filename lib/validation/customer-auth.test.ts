@@ -12,7 +12,7 @@ import {
   registerSchema,
 } from "./customer-auth";
 
-const valid = { email: "Jan@Example.CZ ", password: "a".repeat(10), name: "Jan", terms: true };
+const valid = { email: "Jan@Example.CZ ", name: "Jan", terms: true };
 
 describe("registerSchema", () => {
   it("normalizuje e-mail (trim, lower-case)", () => {
@@ -21,13 +21,11 @@ describe("registerSchema", () => {
     expect(r.name).toBe("Jan");
   });
 
-  it("heslo 10–72 znaků, bez pravidel skladby", () => {
+  it("registrace heslo nesbírá (heslo až po potvrzení e-mailu)", () => {
     expect(PASSWORD_MIN).toBe(10);
     expect(PASSWORD_MAX).toBe(72);
-    expect(registerSchema.safeParse({ ...valid, password: "a".repeat(9) }).success).toBe(false);
-    expect(registerSchema.safeParse({ ...valid, password: "a".repeat(10) }).success).toBe(true);
-    expect(registerSchema.safeParse({ ...valid, password: "a".repeat(72) }).success).toBe(true);
-    expect(registerSchema.safeParse({ ...valid, password: "a".repeat(73) }).success).toBe(false);
+    const parsed = registerSchema.parse({ ...valid, password: "x".repeat(20) });
+    expect(parsed).not.toHaveProperty("password");
   });
 
   it("e-mail max 254 znaků", () => {
@@ -70,6 +68,8 @@ describe("loginSchema / forgotSchema / newPasswordSchema", () => {
 
   it("nové heslo 10–72 a shoda s potvrzením", () => {
     const pw = "b".repeat(10);
+    expect(newPasswordSchema.safeParse({ password: "b".repeat(72), passwordConfirm: "b".repeat(72) }).success).toBe(true);
+    expect(newPasswordSchema.safeParse({ password: "b".repeat(73), passwordConfirm: "b".repeat(73) }).success).toBe(false);
     expect(newPasswordSchema.safeParse({ password: pw, passwordConfirm: pw }).success).toBe(true);
     expect(newPasswordSchema.safeParse({ password: pw, passwordConfirm: `${pw}x` }).success).toBe(false);
     expect(

@@ -27,10 +27,10 @@ let n = 0;
 const email = () => `u${++n}-${crypto.randomUUID().slice(0, 8)}@x.cz`;
 const ip = () => `10.0.${n}.${Math.floor(Math.random() * 250)}-${crypto.randomUUID()}`;
 
-async function authUser(mail: string, confirmed: boolean): Promise<string> {
+async function authUser(mail: string, confirmed: boolean, ageDays = 0): Promise<string> {
   const id = crypto.randomUUID();
   await t.db.execute(
-    sql`INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (${id}, ${mail}, ${confirmed ? sql`now()` : null})`,
+    sql`INSERT INTO auth.users (id, email, email_confirmed_at, created_at) VALUES (${id}, ${mail}, ${confirmed ? sql`now()` : null}, ${new Date(Date.parse("2026-12-02T10:00:00Z") - ageDays * 86_400_000).toISOString()}::timestamptz)`,
   );
   return id;
 }
@@ -50,6 +50,7 @@ function mocks() {
     verifyOtp: vi.fn<CustomerSessionAuth["verifyOtp"]>(async () => null),
     updatePassword: vi.fn<CustomerSessionAuth["updatePassword"]>(async () => true),
     signOut: vi.fn<CustomerSessionAuth["signOut"]>(async () => {}),
+    signOutOthers: vi.fn<CustomerSessionAuth["signOutOthers"]>(async () => {}),
   };
   const mailer = {
     confirm: vi.fn<CustomerMailer["confirm"]>(async () => {}),
@@ -64,6 +65,7 @@ function mocks() {
     appUrl: APP,
     now: () => new Date("2026-12-02T10:00:00Z"),
     random: () => 1,
+    randomPassword: () => "RANDOM-SECRET",
   });
   const sentCount = () =>
     mailer.confirm.mock.calls.length +
@@ -82,19 +84,18 @@ const pw = "heslo-dlouhe-10";
 describe("register: stejný výsledek pro všechny stavy e-mailu", () => {
   it("nový e-mail → createUser + signup odkaz v potvrzovacím e-mailu", async () => {
     const mail = email();
-    expect(
-      await m.service.register({ email: mail, password: pw, name: "Jan" }, ip()),
-    ).toBeUndefined();
+    expect(await m.service.register({ email: mail, name: "Jan" }, ip())).toBeUndefined();
+    // heslo je náhodné (nikdo ho nezná); zákazník si ho vytvoří až po potvrzení e-mailu
     expect(m.admin.createUser).toHaveBeenCalledWith({
       email: mail,
-      password: pw,
+      password: "RANDOM-SECRET",
       name: "Jan",
       terms: { version: "vop-0.1+privacy-0.1", accepted_at: "2026-12-02T10:00:00.000Z" },
     });
     expect(m.admin.generateLink).toHaveBeenCalledWith({
       type: "signup",
       email: mail,
-      password: pw,
+      password: "RANDOM-SECRET",
     });
     expect(m.mailer.confirm).toHaveBeenCalledWith(
       mail,
@@ -106,9 +107,7 @@ describe("register: stejný výsledek pro všechny stavy e-mailu", () => {
   it('existující potvrzený zákazník → e-mail „účet existuje", žádný nový účet ani odkaz', async () => {
     const mail = email();
     await authUser(mail, true);
-    expect(
-      await m.service.register({ email: mail, password: pw, name: "Jan" }, ip()),
-    ).toBeUndefined();
+    expect(await m.service.register({ email: mail, name: "Jan" }, ip())).toBeUndefined();
     expect(m.admin.createUser).not.toHaveBeenCalled();
     expect(m.admin.generateLink).not.toHaveBeenCalled();
     expect(m.mailer.exists).toHaveBeenCalledWith(
@@ -122,26 +121,66 @@ describe("register: stejný výsledek pro všechny stavy e-mailu", () => {
     const mail = email();
     const id = await authUser(mail, true);
     await t.db.execute(sql`INSERT INTO users (id, email) VALUES (${id}, ${mail})`);
-    expect(
-      await m.service.register({ email: mail, password: pw, name: "Jan" }, ip()),
-    ).toBeUndefined();
+    expect(await m.service.register({ email: mail, name: "Jan" }, ip())).toBeUndefined();
     expect(m.admin.createUser).not.toHaveBeenCalled();
     expect(m.admin.updatePendingUser).not.toHaveBeenCalled();
     expect(m.mailer.exists).toHaveBeenCalledTimes(1);
   });
 
-  it("nepotvrzený účet → přepíše heslo posledním pokusem a pošle nový signup odkaz", async () => {
+  it("nepotvrzený účet → heslo NEMĚNÍ, jen jméno/souhlas a nový signup odkaz", async () => {
     const mail = email();
     const id = await authUser(mail, false);
-    expect(
-      await m.service.register({ email: mail, password: pw, name: "Eva" }, ip()),
-    ).toBeUndefined();
+    expect(await m.service.register({ email: mail, name: "Eva" }, ip())).toBeUndefined();
     expect(m.admin.createUser).not.toHaveBeenCalled();
-    expect(m.admin.updatePendingUser).toHaveBeenCalledWith(
-      id,
-      expect.objectContaining({ password: pw, name: "Eva" }),
-    );
+    expect(m.admin.updatePendingUser).toHaveBeenCalledWith(id, {
+      name: "Eva",
+      terms: { version: "vop-0.1+privacy-0.1", accepted_at: "2026-12-02T10:00:00.000Z" },
+    });
     expect(m.mailer.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("předregistrace: útočník ani oběť nikdy nezvolí heslo před potvrzením e-mailu", async () => {
+    const mail = email();
+    await m.service.register({ email: mail, name: "Útočník" }, ip());
+    const id = await authUser(mail, false);
+    // vypršení throttle (1 e-mail / 60 s na adresu)
+    await t.db.execute(sql`DELETE FROM auth_throttle`);
+    await m.service.register({ email: mail, name: "Oběť" }, ip());
+    const passwords = [
+      ...m.admin.createUser.mock.calls.map(([i]) => i.password),
+      ...m.admin.generateLink.mock.calls.map(([i]) => ("password" in i ? i.password : null)),
+    ];
+    expect(new Set(passwords)).toEqual(new Set(["RANDOM-SECRET"]));
+    for (const [, input] of m.admin.updatePendingUser.mock.calls) {
+      expect(input).not.toHaveProperty("password");
+    }
+    expect(m.admin.updatePendingUser).toHaveBeenCalledWith(id, expect.anything());
+  });
+
+  it("nepotvrzený účet starší 7 dní bez users/customers → smaže se a založí znovu", async () => {
+    const mail = email();
+    const stale = await authUser(mail, false, 8);
+    m.admin.deleteUser.mockImplementationOnce(async (id) => {
+      await t.db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
+      return true;
+    });
+    await m.service.register({ email: mail, name: "Jan" }, ip());
+    expect(m.admin.deleteUser).toHaveBeenCalledWith(stale);
+    expect(m.admin.createUser).toHaveBeenCalledTimes(1);
+    expect(m.mailer.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("starý nepotvrzený účet s řádkem customers nebo users se nemaže", async () => {
+    for (const table of ["customers", "users"] as const) {
+      const mail = email();
+      const id = await authUser(mail, false, 30);
+      if (table === "users")
+        await t.db.execute(sql`INSERT INTO users (id, email) VALUES (${id}, ${mail})`);
+      else await t.db.insert(customers).values({ authUserId: id, email: mail });
+      await m.service.register({ email: mail, name: "Jan" }, ip());
+    }
+    expect(m.admin.deleteUser).not.toHaveBeenCalled();
+    expect(m.admin.updatePendingUser).toHaveBeenCalledTimes(2);
   });
 
   it("souběh: createUser hlásí existující e-mail → pokračuje jako existující účet", async () => {
@@ -150,9 +189,7 @@ describe("register: stejný výsledek pro všechny stavy e-mailu", () => {
       await authUser(mail, true);
       return { ok: false, exists: true };
     });
-    expect(
-      await m.service.register({ email: mail, password: pw, name: "Jan" }, ip()),
-    ).toBeUndefined();
+    expect(await m.service.register({ email: mail, name: "Jan" }, ip())).toBeUndefined();
     expect(m.mailer.exists).toHaveBeenCalledTimes(1);
     expect(m.mailer.confirm).not.toHaveBeenCalled();
   });
@@ -161,9 +198,7 @@ describe("register: stejný výsledek pro všechny stavy e-mailu", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const mail = email();
     m.mailer.confirm.mockRejectedValueOnce(new Error(`smtp ${mail}`));
-    expect(
-      await m.service.register({ email: mail, password: pw, name: "Jan" }, ip()),
-    ).toBeUndefined();
+    expect(await m.service.register({ email: mail, name: "Jan" }, ip())).toBeUndefined();
     expect(spy.mock.calls.flat().join(" ")).not.toContain(mail);
     spy.mockRestore();
   });
@@ -173,8 +208,8 @@ describe("register/forgot: throttle", () => {
   it("vyčerpaný limit na e-mail (1/60 s) → žádný e-mail, stejná odpověď", async () => {
     const mail = email();
     const addr = ip();
-    await m.service.register({ email: mail, password: pw, name: "Jan" }, addr);
-    const second = await m.service.register({ email: mail, password: pw, name: "Jan" }, addr);
+    await m.service.register({ email: mail, name: "Jan" }, addr);
+    const second = await m.service.register({ email: mail, name: "Jan" }, addr);
     expect(second).toBeUndefined();
     expect(m.sentCount()).toBe(1);
     expect(await m.service.forgot(mail, addr)).toBeUndefined();
@@ -185,7 +220,7 @@ describe("register/forgot: throttle", () => {
   it("limit 20 e-mailů za hodinu z jedné IP", async () => {
     const addr = ip();
     for (let i = 0; i < 22; i++) {
-      await m.service.register({ email: email(), password: pw, name: "Jan" }, addr);
+      await m.service.register({ email: email(), name: "Jan" }, addr);
     }
     expect(m.mailer.confirm).toHaveBeenCalledTimes(20);
   });
@@ -207,8 +242,39 @@ describe("forgot", () => {
       expect(m.mailer.recovery).toHaveBeenLastCalledWith(
         mail,
         "https://app.example.test/ucet/potvrzeni?token_hash=hashed-token&type=recovery",
+        { teamMember: false },
       );
     }
+  });
+
+  it("člen týmu → recovery e-mail s upozorněním na společné heslo", async () => {
+    const mail = email();
+    const id = await authUser(mail, true);
+    await t.db.execute(sql`INSERT INTO users (id, email) VALUES (${id}, ${mail})`);
+    await m.service.forgot(mail, ip());
+    expect(m.mailer.recovery).toHaveBeenCalledWith(mail, expect.any(String), { teamMember: true });
+  });
+
+  it("starý nepotvrzený účet → smaže se, žádný e-mail", async () => {
+    const mail = email();
+    const id = await authUser(mail, false, 8);
+    await m.service.forgot(mail, ip());
+    expect(m.admin.deleteUser).toHaveBeenCalledWith(id);
+    expect(m.sentCount()).toBe(0);
+  });
+});
+
+describe("setNewPassword", () => {
+  it("po změně hesla odhlásí ostatní session", async () => {
+    expect(await m.service.setNewPassword(pw)).toBe(true);
+    expect(m.session.updatePassword).toHaveBeenCalledWith(pw);
+    expect(m.session.signOutOthers).toHaveBeenCalledTimes(1);
+  });
+
+  it("chyba změny hesla → false, nic dalšího", async () => {
+    m.session.updatePassword.mockResolvedValueOnce(false);
+    expect(await m.service.setNewPassword(pw)).toBe(false);
+    expect(m.session.signOutOthers).not.toHaveBeenCalled();
   });
 });
 

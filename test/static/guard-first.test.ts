@@ -272,6 +272,7 @@ describe("guard-first: server actions a route handlery", () => {
       "requireAuthSession",
       "requireAuthenticated",
       "requireCustomer",
+      "requireCustomerSession",
       "requireDoor",
       "requireOrgRole",
       "requireOrgRoleBySlug",

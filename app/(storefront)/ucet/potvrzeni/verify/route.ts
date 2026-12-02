@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getClientEnv } from "@/lib/config/env.client";
 import { CUSTOMER_LOGIN, CUSTOMER_NEW_PASSWORD } from "@/lib/customers/paths";
 import { getCustomerAuthService } from "@/lib/customers/service";
-import { customerNext, customerVerifySchema } from "@/lib/validation/customer-auth";
+import { customerVerifySchema } from "@/lib/validation/customer-auth";
 
 const EXPIRED = `${CUSTOMER_LOGIN}?error=expired`;
 
@@ -38,6 +38,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     parsed.data.type,
   );
   if (!result.ok) return redirectTo(EXPIRED);
-  if (result.type === "recovery") return redirectTo(CUSTOMER_NEW_PASSWORD);
-  return redirectTo(customerNext(parsed.data.next));
+  // Registrace zakládá účet s náhodným heslem: po potvrzení schránky si ho zákazník vytvoří.
+  // `?prvni=1` mění jen texty stránky (žádný stav účtu se z URL neodvozuje).
+  return redirectTo(
+    result.type === "recovery" ? CUSTOMER_NEW_PASSWORD : `${CUSTOMER_NEW_PASSWORD}?prvni=1`,
+  );
 }

@@ -153,7 +153,9 @@ describe("requireAuthenticated", () => {
 describe("requireAuthSession", () => {
   it("anonym → redirect na /login", async () => {
     path = "/invite/abc";
-    await expect(guards.requireAuthSession()).rejects.toThrow("REDIRECT:/login?next=%2Finvite%2Fabc");
+    await expect(guards.requireAuthSession()).rejects.toThrow(
+      "REDIRECT:/login?next=%2Finvite%2Fabc",
+    );
   });
   it("session bez řádku v users projde (jen identita, žádná role)", async () => {
     authOnly = { id: "ghost", email: "g@x.cz" };
@@ -238,9 +240,7 @@ describe("requireOrgRole / requireOrgRoleBySlug", () => {
   });
   it("org admin: člen jen org B na /admin/a → notFound i pro owner+staff", async () => {
     as("ownerB");
-    await expect(guards.requireOrgRoleBySlug("a", ["owner", "staff"])).rejects.toThrow(
-      "NOT_FOUND",
-    );
+    await expect(guards.requireOrgRoleBySlug("a", ["owner", "staff"])).rejects.toThrow("NOT_FOUND");
   });
 });
 
@@ -339,7 +339,9 @@ describe("requireCustomer", () => {
   it("člen týmu se zákaznickým účtem projde oběma guardy (stejná identita)", async () => {
     asCustomer("ownerA");
     await expect(guards.requireCustomer()).resolves.toMatchObject({ customerId: "c-2" });
-    await expect(guards.requireOrgRole("org-a", ["owner"])).resolves.toMatchObject({ role: "owner" });
+    await expect(guards.requireOrgRole("org-a", ["owner"])).resolves.toMatchObject({
+      role: "owner",
+    });
   });
 
   it("zákazník bez řádku v users neprojde žádným týmovým guardem", async () => {
@@ -351,5 +353,18 @@ describe("requireCustomer", () => {
       "REDIRECT:/login",
     );
     await expect(guards.requireDoor(EVENT_A)).rejects.toThrow("REDIRECT:/login");
+  });
+});
+
+describe("requireCustomerSession", () => {
+  it("anonym → /ucet/prihlaseni", async () => {
+    await expect(guards.requireCustomerSession()).rejects.toThrow("REDIRECT:/ucet/prihlaseni");
+  });
+  it("jakákoli session projde (i člen týmu bez customers)", async () => {
+    authOnly = { id: "staffA", email: "sa@x.cz" };
+    await expect(guards.requireCustomerSession()).resolves.toEqual({
+      id: "staffA",
+      email: "sa@x.cz",
+    });
   });
 });

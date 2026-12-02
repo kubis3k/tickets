@@ -5,6 +5,9 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
+/** after() z next/server: callback se jen zachytí, test ho spouští ručně. */
+const scheduled: (() => unknown)[] = [];
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => void scheduled.push(fn) }));
 const service = {
   register: vi.fn(async () => {}),
   login: vi.fn(async () => ({ ok: false })),
@@ -19,7 +22,11 @@ vi.mock("@/lib/customers/service", () => ({
   requestIp: async () => "1.2.3.4",
 }));
 const requireCustomer = vi.fn();
-vi.mock("@/lib/auth/guards", () => ({ requireCustomer: () => requireCustomer() }));
+const requireCustomerSession = vi.fn();
+vi.mock("@/lib/auth/guards", () => ({
+  requireCustomer: () => requireCustomer(),
+  requireCustomerSession: () => requireCustomerSession(),
+}));
 const signOut = vi.fn();
 vi.mock("@/lib/auth/supabase-server", () => ({
   createSupabaseServerClient: async () => ({ auth: { signOut } }),
@@ -43,46 +50,64 @@ const form = (values: Record<string, string>) => {
 const CUSTOMER = { id: "u1", email: "a@b.cz", customerId: "c1", name: "A" };
 
 beforeEach(() => {
+  scheduled.length = 0;
   for (const fn of Object.values(service)) fn.mockClear();
   service.login.mockResolvedValue({ ok: false });
   requireCustomer.mockReset().mockResolvedValue(CUSTOMER);
+  requireCustomerSession.mockReset().mockResolvedValue({ id: "u1", email: "a@b.cz" });
   signOut.mockReset();
 });
 
 describe("registerCustomerAction", () => {
-  const valid = { email: "A@B.cz", password: "heslo-1234", name: "Jan", terms: "on" };
+  const valid = { email: "A@B.cz", name: "Jan", terms: "on" };
 
-  it("platná data → služba s normalizovaným e-mailem a IP, vždy done", async () => {
+  it("odpoví done hned, práce běží až v after() (nečeká na službu)", async () => {
+    let release: () => void = () => {};
+    service.register.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
     expect(await registerCustomerAction({}, form(valid))).toEqual({ done: true });
-    expect(service.register).toHaveBeenCalledWith(
-      { email: "a@b.cz", password: "heslo-1234", name: "Jan", terms: true },
-      "1.2.3.4",
-    );
+    expect(service.register).not.toHaveBeenCalled();
+    expect(scheduled).toHaveLength(1);
+    const pending = scheduled[0]!();
+    expect(service.register).toHaveBeenCalledWith({ email: "a@b.cz", name: "Jan" }, "1.2.3.4");
+    release();
+    await pending;
   });
 
-  it("bez souhlasu nebo s krátkým heslem → chyba, služba se nevolá", async () => {
-    const noTerms: Record<string, string> = { ...valid };
-    delete noTerms.terms;
-    expect(await registerCustomerAction({}, form(noTerms))).toEqual({
+  it("heslo z formuláře se ignoruje (registrace heslo nesbírá)", async () => {
+    await registerCustomerAction({}, form({ ...valid, password: "utocnikovo-heslo" }));
+    await scheduled[0]!();
+    expect(service.register).toHaveBeenCalledWith({ email: "a@b.cz", name: "Jan" }, "1.2.3.4");
+  });
+
+  it("chyba → zachová e-mail, jméno a souhlas, označí pole, služba se nevolá", async () => {
+    expect(
+      await registerCustomerAction({}, form({ email: "spatny", name: "Jan", terms: "on" })),
+    ).toEqual({
       error: cs.customer.errors.invalidRegister,
+      fields: ["email"],
+      values: { email: "spatny", name: "Jan", terms: true },
     });
-    expect(await registerCustomerAction({}, form({ ...valid, password: "kratke" }))).toEqual({
-      error: cs.customer.errors.invalidRegister,
-    });
-    expect(service.register).not.toHaveBeenCalled();
+    const noTerms = await registerCustomerAction({}, form({ email: "a@b.cz", name: "Jan" }));
+    expect(noTerms.fields).toEqual(["terms"]);
+    expect(noTerms.values).toEqual({ email: "a@b.cz", name: "Jan", terms: false });
+    expect(scheduled).toHaveLength(0);
   });
 });
 
 describe("loginCustomerAction", () => {
   const valid = { email: "a@b.cz", password: "x" };
 
-  it("chyba je vždy obecná věta z cs.ts", async () => {
-    expect(await loginCustomerAction({}, form(valid))).toEqual({
+  it("chyba je vždy obecná, vrací e-mail (nikdy heslo)", async () => {
+    const res = await loginCustomerAction({}, form(valid));
+    expect(res).toEqual({
       error: "Nesprávný e-mail nebo heslo. Pokud ses právě registroval/a, potvrď e-mail.",
+      fields: ["email", "password"],
+      values: { email: "a@b.cz" },
     });
-    expect(await loginCustomerAction({}, form({ email: "x", password: "" }))).toEqual({
-      error: cs.customer.errors.invalidCredentials,
-    });
+    expect(JSON.stringify(res)).not.toContain('"x"');
+    expect((await loginCustomerAction({}, form({ email: "x", password: "" }))).error).toBe(
+      cs.customer.errors.invalidCredentials,
+    );
   });
 
   it("úspěch → redirect na /ucet nebo povolený next", async () => {
@@ -95,53 +120,68 @@ describe("loginCustomerAction", () => {
 
   it("podvržené next (/admin, //evil) → zamítnuto validací, žádný redirect mimo /ucet", async () => {
     service.login.mockResolvedValue({ ok: true });
-    expect(await loginCustomerAction({}, form({ ...valid, next: "/admin" }))).toEqual({
-      error: cs.customer.errors.invalidCredentials,
-    });
-    expect(await loginCustomerAction({}, form({ ...valid, next: "//evil" }))).toEqual({
-      error: cs.customer.errors.invalidCredentials,
-    });
+    for (const next of ["/admin", "//evil"]) {
+      expect((await loginCustomerAction({}, form({ ...valid, next }))).error).toBe(
+        cs.customer.errors.invalidCredentials,
+      );
+    }
     expect(service.login).not.toHaveBeenCalled();
   });
 });
 
 describe("forgotPasswordAction", () => {
-  it("vždy done pro platný e-mail", async () => {
+  it("vždy done hned, práce v after()", async () => {
     expect(await forgotPasswordAction({}, form({ email: " X@y.cz" }))).toEqual({ done: true });
+    expect(service.forgot).not.toHaveBeenCalled();
+    await scheduled[0]!();
     expect(service.forgot).toHaveBeenCalledWith("x@y.cz", "1.2.3.4");
   });
-  it("neplatný e-mail → chyba", async () => {
+  it("neplatný e-mail → chyba se zachovaným polem", async () => {
     expect(await forgotPasswordAction({}, form({ email: "x" }))).toEqual({
       error: cs.customer.errors.invalidEmail,
+      fields: ["email"],
+      values: { email: "x" },
     });
   });
 });
 
-describe("akce přihlášeného zákazníka začínají requireCustomer", () => {
+describe("akce přihlášeného", () => {
   it("bez zákaznické session (guard přesměruje) se nic neprovede", async () => {
     requireCustomer.mockRejectedValue(new Error("REDIRECT:/ucet/prihlaseni"));
+    requireCustomerSession.mockRejectedValue(new Error("REDIRECT:/ucet/prihlaseni"));
     const pw = { password: "heslo-1234", passwordConfirm: "heslo-1234" };
     await expect(setNewPasswordAction({}, form(pw))).rejects.toThrow("REDIRECT:/ucet/prihlaseni");
     await expect(signOutCustomerAction()).rejects.toThrow("REDIRECT:/ucet/prihlaseni");
-    await expect(
-      deleteCustomerAccountAction({}, form({ confirmEmail: "a@b.cz" })),
-    ).rejects.toThrow("REDIRECT:/ucet/prihlaseni");
+    await expect(deleteCustomerAccountAction({}, form({ confirmEmail: "a@b.cz" }))).rejects.toThrow(
+      "REDIRECT:/ucet/prihlaseni",
+    );
     expect(service.setNewPassword).not.toHaveBeenCalled();
     expect(service.deleteAccount).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });
 
-  it("nové heslo: neshoda → chyba; úspěch → /ucet", async () => {
+  it("nové heslo: krátké a neshoda mají zvlášť chyby; úspěch → /ucet", async () => {
     expect(
-      await setNewPasswordAction({}, form({ password: "heslo-1234", passwordConfirm: "jine-12345" })),
-    ).toEqual({ error: cs.customer.errors.invalidPassword });
+      await setNewPasswordAction({}, form({ password: "kratke", passwordConfirm: "kratke" })),
+    ).toEqual({
+      error: cs.customer.errors.passwordLength,
+      fields: ["password"],
+    });
+    expect(
+      await setNewPasswordAction(
+        {},
+        form({ password: "heslo-1234", passwordConfirm: "jine-12345" }),
+      ),
+    ).toEqual({ error: cs.customer.errors.passwordMismatch, fields: ["passwordConfirm"] });
     await expect(
       setNewPasswordAction({}, form({ password: "heslo-1234", passwordConfirm: "heslo-1234" })),
     ).rejects.toThrow("REDIRECT:/ucet?heslo=ulozeno");
   });
 
-  it("odhlášení → signOut a /", async () => {
+  it("odhlášení stačí jakákoli session (člen týmu bez customers) → signOut a /", async () => {
+    requireCustomer.mockRejectedValue(new Error("REDIRECT:/ucet/prihlaseni"));
     await expect(signOutCustomerAction()).rejects.toThrow("REDIRECT:/");
+    expect(requireCustomerSession).toHaveBeenCalled();
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
@@ -149,10 +189,11 @@ describe("akce přihlášeného zákazníka začínají requireCustomer", () => 
     service.deleteAccount.mockResolvedValueOnce({ ok: false, reason: "mismatch" });
     expect(await deleteCustomerAccountAction({}, form({ confirmEmail: "x@y.cz" }))).toEqual({
       error: cs.customer.errors.deleteMismatch,
+      fields: ["confirmEmail"],
     });
     expect(service.deleteAccount).toHaveBeenCalledWith(CUSTOMER, "x@y.cz");
-    await expect(
-      deleteCustomerAccountAction({}, form({ confirmEmail: "a@b.cz" })),
-    ).rejects.toThrow("REDIRECT:/");
+    await expect(deleteCustomerAccountAction({}, form({ confirmEmail: "a@b.cz" }))).rejects.toThrow(
+      "REDIRECT:/",
+    );
   });
 });

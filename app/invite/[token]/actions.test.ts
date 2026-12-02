@@ -11,11 +11,18 @@ const signOut = vi.fn();
 const signInWithPassword = vi.fn();
 const createUser = vi.fn();
 const deleteUser = vi.fn();
+const updateUserById = vi.fn();
+const findAuthAccountByEmail = vi.fn();
+vi.mock("@/lib/auth/accounts", () => ({
+  findAuthAccountByEmail: (...a: unknown[]) => findAuthAccountByEmail(...a),
+}));
 vi.mock("@/lib/auth/supabase-server", () => ({
   createSupabaseServerClient: async () => ({ auth: { getUser, signOut, signInWithPassword } }),
 }));
 vi.mock("@/lib/auth/supabase-admin", () => ({
-  createSupabaseAdminClient: () => ({ auth: { admin: { createUser, deleteUser } } }),
+  createSupabaseAdminClient: () => ({
+    auth: { admin: { createUser, deleteUser, updateUserById } },
+  }),
 }));
 const requireAuthSession = vi.fn();
 vi.mock("@/lib/auth/guards", () => ({ requireAuthSession: () => requireAuthSession() }));
@@ -54,6 +61,8 @@ beforeEach(() => {
     acceptInvitation,
     getInvitationByToken,
     requireAuthSession,
+    updateUserById,
+    findAuthAccountByEmail,
   ]) {
     m.mockReset();
   }
@@ -64,9 +73,46 @@ beforeEach(() => {
   deleteUser.mockResolvedValue({});
   signOut.mockResolvedValue({});
   getInvitationByToken.mockResolvedValue({ email: "new@x.cz" });
+  findAuthAccountByEmail.mockResolvedValue({ id: "existing", confirmed: true, createdAt: null });
 });
 
 describe("acceptInviteAction", () => {
+  it("předregistrovaný nepotvrzený účet: pozvánka přepíše heslo a potvrdí e-mail, útočníkovo heslo neplatí", async () => {
+    // útočník předregistroval e-mail pozvaného (účet bez potvrzení, heslo zná jen Auth)
+    getUser.mockResolvedValue({ data: { user: null } });
+    createUser.mockResolvedValue({
+      data: { user: null },
+      error: { code: "email_exists", status: 422 },
+    });
+    findAuthAccountByEmail.mockResolvedValue({ id: "pending", confirmed: false, createdAt: null });
+    updateUserById.mockResolvedValue({ data: {}, error: null });
+    signInWithPassword.mockResolvedValue({ error: null });
+    acceptInvitation.mockResolvedValue({ ok: true, orgSlug: "acme" });
+
+    await expect(acceptInviteAction(prev, form(PASSWORD))).rejects.toThrow("REDIRECT:/admin/acme");
+    expect(updateUserById).toHaveBeenCalledWith("pending", {
+      password: PASSWORD,
+      email_confirm: true,
+    });
+    expect(signInWithPassword).toHaveBeenCalledWith({ email: "new@x.cz", password: PASSWORD });
+    expect(acceptInvitation).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ authUserId: "pending", authEmail: "new@x.cz" }),
+    );
+    // existující účet se při chybě nemaže (nebyl vytvořen touto akcí)
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("nepotvrzený účet: chyba přepsání hesla → obecná chyba, bez přihlášení", async () => {
+    getUser.mockResolvedValue({ data: { user: null } });
+    createUser.mockResolvedValue({ data: { user: null }, error: { code: "email_exists" } });
+    findAuthAccountByEmail.mockResolvedValue({ id: "pending", confirmed: false, createdAt: null });
+    updateUserById.mockResolvedValue({ data: {}, error: { message: "x" } });
+    const res = await acceptInviteAction(prev, form(PASSWORD));
+    expect(res.error).toBe(cs.invitations.genericError);
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
   it("email_exists vrátí odkaz na login, účet nepřihlašuje ani netransakuje", async () => {
     getUser.mockResolvedValue({ data: { user: null } });
     createUser.mockResolvedValue({

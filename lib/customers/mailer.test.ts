@@ -29,6 +29,20 @@ describe("šablony e-mailů zákaznického účtu", () => {
     expect(text).toContain(recovery);
     expect(text).toContain("Nastavit nové heslo");
     expect(text).toContain("Pokud jsi o obnovu hesla nežádal/a");
+    expect(text).toContain("odhlásíme na ostatních zařízeních");
+    expect(text).not.toContain("administrace");
+  });
+
+  it("obnova hesla člena týmu: upozornění na společné heslo s administrací", async () => {
+    const text = await render(createElement(CustomerRecovery, { url, teamMember: true }), {
+      plainText: true,
+    });
+    expect(text).toContain("heslo je společné i pro přihlášení do administrace");
+  });
+
+  it("potvrzení registrace vede k vytvoření hesla", async () => {
+    const text = await render(createElement(CustomerConfirm, { url }), { plainText: true });
+    expect(text).toContain("vytvoříš heslo");
   });
 
   it("účet existuje: jen odkazy na přihlášení a obnovu, žádný token", async () => {
@@ -51,7 +65,7 @@ describe("createCustomerMailer", () => {
     const mailer = createCustomerMailer(send);
     await mailer.confirm("a@b.cz", url);
     await mailer.exists("a@b.cz", "l", "f");
-    await mailer.recovery("a@b.cz", url);
+    await mailer.recovery("a@b.cz", url, { teamMember: false });
     expect(send.mock.calls.map(([i]) => [i.to, i.subject])).toEqual([
       ["a@b.cz", `Potvrď registraci (${brand.name})`],
       ["a@b.cz", `Účet už existuje (${brand.name})`],

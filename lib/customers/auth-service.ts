@@ -1,10 +1,11 @@
 import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { eq, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { findAuthAccountByEmail, type AuthAccount } from "@/lib/auth/accounts";
 import { THROTTLE, hitAll, rule } from "@/lib/auth/throttle";
 import type { CustomerUser } from "@/lib/auth/types";
-import { users } from "@/lib/db/schema";
-import { authUsers } from "@/lib/db/schema/auth";
+import { customers, users } from "@/lib/db/schema";
 import type { AnyDb } from "@/lib/db/types";
 import { detachCustomer, ensureCustomer } from "./accounts";
 import { CUSTOMER_CONFIRM, CUSTOMER_FORGOT, CUSTOMER_LOGIN } from "./paths";
@@ -15,6 +16,8 @@ import { customerTermsVersionLabel } from "./terms";
  * Jediné místo (mimo přijetí pozvánky a seed), které volá `admin.createUser` a `admin.generateLink`.
  *
  * Invarianty:
+ * - heslo se nikdy nenastaví před prokázáním schránky: registrace zakládá účet s náhodným
+ *   heslem, zákazník si heslo vytvoří až po potvrzení odkazu (/ucet/nove-heslo?prvni=1);
  * - registrace a obnova hesla mají vždy stejný výsledek (nevrací nic), bez ohledu na to,
  *   zda e-mail existuje, je potvrzený, patří členovi týmu, nebo je vyčerpaný throttle;
  * - při vyčerpaném throttle se žádný e-mail nepošle;
@@ -38,11 +41,8 @@ export interface CustomerAdminAuth {
     name: string;
     terms: Terms;
   }): Promise<{ ok: true; id: string } | { ok: false; exists: boolean }>;
-  /** Nepotvrzený účet: přepíše heslo, jméno a souhlas posledním pokusem o registraci. */
-  updatePendingUser(
-    id: string,
-    input: { password: string; name: string; terms: Terms },
-  ): Promise<boolean>;
+  /** Nepotvrzený účet: aktualizuje jméno a souhlas. Heslo NEMĚNÍ. */
+  updatePendingUser(id: string, input: { name: string; terms: Terms }): Promise<boolean>;
   /** Vrací `hashed_token` pro vlastní odkaz, nebo null. */
   generateLink(
     input:
@@ -57,12 +57,14 @@ export interface CustomerSessionAuth {
   verifyOtp(tokenHash: string, type: "signup" | "recovery"): Promise<AuthAccountUser | null>;
   updatePassword(password: string): Promise<boolean>;
   signOut(): Promise<void>;
+  /** Odhlásí ostatní session téhož uživatele (po změně hesla). */
+  signOutOthers(): Promise<void>;
 }
 
 export interface CustomerMailer {
   confirm(to: string, url: string): Promise<void>;
   exists(to: string, loginUrl: string, forgotUrl: string): Promise<void>;
-  recovery(to: string, url: string): Promise<void>;
+  recovery(to: string, url: string, options: { teamMember: boolean }): Promise<void>;
 }
 
 export type CustomerAuthDeps = {
@@ -73,14 +75,20 @@ export type CustomerAuthDeps = {
   appUrl: string;
   now?: () => Date;
   random?: () => number;
+  /** Náhodné heslo pro účet před potvrzením e-mailu (nikdo ho nezná). */
+  randomPassword?: () => string;
 };
 
-export type RegisterInput = { email: string; password: string; name: string };
+/** Nepotvrzená registrace starší než tohle se při další registraci/obnově smaže (zásady OÚ). */
+export const PENDING_ACCOUNT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export type RegisterInput = { email: string; name: string };
 export type LoginInput = { email: string; password: string };
 
 export function createCustomerAuthService(deps: CustomerAuthDeps) {
   const appUrl = deps.appUrl.replace(/\/+$/, "");
   const now = deps.now ?? (() => new Date());
+  const randomPassword = deps.randomPassword ?? (() => randomBytes(32).toString("base64url"));
 
   const linkUrl = (tokenHash: string, type: "signup" | "recovery") =>
     `${appUrl}${CUSTOMER_CONFIRM}?token_hash=${encodeURIComponent(tokenHash)}&type=${type}`;
@@ -93,17 +101,41 @@ export function createCustomerAuthService(deps: CustomerAuthDeps) {
       deps.random,
     );
 
-  async function findAccount(email: string): Promise<{ id: string; confirmed: boolean } | null> {
+  const findAccount = (email: string) => findAuthAccountByEmail(deps.db, email);
+
+  async function isTeamMember(authUserId: string): Promise<boolean> {
     const [row] = await deps.db
-      .select({ id: authUsers.id, confirmedAt: authUsers.emailConfirmedAt })
-      .from(authUsers)
-      .where(sql`lower(${authUsers.email}) = ${email}`)
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, authUserId))
       .limit(1);
-    return row ? { id: row.id, confirmed: row.confirmedAt !== null } : null;
+    return row !== undefined;
   }
 
-  async function sendSignupLink(email: string, password: string): Promise<void> {
-    const token = await deps.admin.generateLink({ type: "signup", email, password });
+  /**
+   * Nepotvrzený účet starší 7 dní bez řádku `users` i `customers` se smaže (zásady OÚ).
+   * Vrací true, když byl smazán (dál se pokračuje jako s neexistujícím účtem).
+   */
+  async function purgeStalePending(account: AuthAccount): Promise<boolean> {
+    if (account.confirmed || !account.createdAt) return false;
+    if (now().getTime() - account.createdAt.getTime() < PENDING_ACCOUNT_TTL_MS) return false;
+    if (await isTeamMember(account.id)) return false;
+    const [customer] = await deps.db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(eq(customers.authUserId, account.id))
+      .limit(1);
+    if (customer) return false;
+    return deps.admin.deleteUser(account.id);
+  }
+
+  async function sendSignupLink(email: string): Promise<void> {
+    // `password` je u typu signup povinný; i kdyby ho Auth u existujícího účtu použil, je náhodný.
+    const token = await deps.admin.generateLink({
+      type: "signup",
+      email,
+      password: randomPassword(),
+    });
     if (token) await deps.mailer.confirm(email, linkUrl(token, "signup"));
   }
 
@@ -116,9 +148,14 @@ export function createCustomerAuthService(deps: CustomerAuthDeps) {
       };
 
       let account = await findAccount(input.email);
+      if (account && (await purgeStalePending(account))) account = null;
       if (!account) {
-        const created = await deps.admin.createUser({ ...input, terms });
-        if (created.ok) return await sendSignupLink(input.email, input.password);
+        const created = await deps.admin.createUser({
+          ...input,
+          password: randomPassword(),
+          terms,
+        });
+        if (created.ok) return await sendSignupLink(input.email);
         if (!created.exists) return;
         // souběžná registrace stejného e-mailu: pokračuje jako existující účet
         account = await findAccount(input.email);
@@ -134,18 +171,9 @@ export function createCustomerAuthService(deps: CustomerAuthDeps) {
         return;
       }
 
-      // Nepotvrzený účet: heslo z posledního pokusu (jinak by platilo heslo toho, kdo
-      // e-mail zaregistroval jako první, i když ho nevlastní).
-      if (
-        !(await deps.admin.updatePendingUser(account.id, {
-          password: input.password,
-          name: input.name,
-          terms,
-        }))
-      ) {
-        return;
-      }
-      await sendSignupLink(input.email, input.password);
+      // Nepotvrzený účet: heslo se nemění (nikdo ho nezná), jen jméno/souhlas a nový odkaz.
+      if (!(await deps.admin.updatePendingUser(account.id, { name: input.name, terms }))) return;
+      await sendSignupLink(input.email);
     } catch {
       console.error("customer register failed");
     }
@@ -154,9 +182,13 @@ export function createCustomerAuthService(deps: CustomerAuthDeps) {
   async function forgot(email: string, ip: string): Promise<void> {
     try {
       if (!(await mailAllowed(email, ip))) return;
-      if (!(await findAccount(email))) return;
+      const account = await findAccount(email);
+      if (!account || (await purgeStalePending(account))) return;
       const token = await deps.admin.generateLink({ type: "recovery", email });
-      if (token) await deps.mailer.recovery(email, linkUrl(token, "recovery"));
+      if (!token) return;
+      await deps.mailer.recovery(email, linkUrl(token, "recovery"), {
+        teamMember: await isTeamMember(account.id),
+      });
     } catch {
       console.error("customer recovery failed");
     }
@@ -192,9 +224,16 @@ export function createCustomerAuthService(deps: CustomerAuthDeps) {
     return { ok: true, type };
   }
 
+  /** Nové heslo přihlášeného (po potvrzení / obnově); ostatní session se odhlásí. */
   async function setNewPassword(password: string): Promise<boolean> {
     const session = await deps.session();
-    return session.updatePassword(password);
+    if (!(await session.updatePassword(password))) return false;
+    try {
+      await session.signOutOthers();
+    } catch {
+      console.error("customer sign out others failed");
+    }
+    return true;
   }
 
   /**
@@ -263,9 +302,8 @@ export function createSupabaseCustomerAdmin(client: SupabaseClient): CustomerAdm
       if (error || !data.user) return { ok: false, exists: error ? isEmailExists(error) : false };
       return { ok: true, id: data.user.id };
     },
-    async updatePendingUser(id, { password, name, terms }) {
+    async updatePendingUser(id, { name, terms }) {
       const { error } = await admin.updateUserById(id, {
-        password,
         app_metadata: { customer_terms: terms },
         user_metadata: { name },
       });
@@ -300,6 +338,9 @@ export function createSupabaseCustomerSession(client: SupabaseClient): CustomerS
     },
     async signOut() {
       await client.auth.signOut();
+    },
+    async signOutOthers() {
+      await client.auth.signOut({ scope: "others" });
     },
   };
 }

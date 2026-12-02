@@ -27,11 +27,11 @@ export function createCustomerMailer(
         react: createElement(CustomerExists, { loginUrl, forgotUrl }),
       });
     },
-    async recovery(to, url) {
+    async recovery(to, url, { teamMember }) {
       await send({
         to,
         subject: cs.email.customerRecovery.subject(brand.name),
-        react: createElement(CustomerRecovery, { url }),
+        react: createElement(CustomerRecovery, { url, teamMember }),
       });
     },
   };

@@ -42,10 +42,10 @@ describe("POST /ucet/potvrzeni/verify", () => {
     expect(completeVerify).not.toHaveBeenCalled();
   });
 
-  it("signup → /ucet", async () => {
+  it("signup → vytvoření hesla /ucet/nove-heslo?prvni=1", async () => {
     const res = await POST(req(ok, { origin: APP, "sec-fetch-site": "same-origin" }));
     expect(completeVerify).toHaveBeenCalledWith("th", "signup");
-    expect(location(res)).toBe(`${APP}/ucet`);
+    expect(location(res)).toBe(`${APP}/ucet/nove-heslo?prvni=1`);
   });
 
   it("next=/admin → validace selže, verifyOtp se nevolá, žádný redirect do adminu", async () => {
@@ -54,9 +54,10 @@ describe("POST /ucet/potvrzeni/verify", () => {
     expect(completeVerify).not.toHaveBeenCalled();
   });
 
-  it("povolený next uvnitř /ucet", async () => {
+  it("povolený next uvnitř /ucet projde validací, signup přesto vede na vytvoření hesla", async () => {
     const res = await POST(req({ ...ok, next: "/ucet?x=1" }));
-    expect(location(res)).toBe(`${APP}/ucet?x=1`);
+    expect(completeVerify).toHaveBeenCalled();
+    expect(location(res)).toBe(`${APP}/ucet/nove-heslo?prvni=1`);
   });
 
   it("recovery → /ucet/nove-heslo", async () => {

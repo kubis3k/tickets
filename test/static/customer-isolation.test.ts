@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * Izolace zákaznického účtu od týmu:
  * - zákaznická část (app/(storefront)/ucet/**, components/customer/**) z lib/auth/guards
- *   importuje jen `requireCustomer`, nikdy týmové guardy;
+ *   importuje jen `requireCustomer` / `requireCustomerSession`, nikdy týmové guardy;
  * - týmová část (app/(admin)/**, app/(scanner)/**, app/admin, app/scan, app/login) nikdy
  *   nepoužívá `requireCustomer` ani zákaznickou službu.
  */
@@ -65,10 +65,10 @@ describe("izolace zákaznického účtu a týmu", () => {
     expect(teamFiles.length).toBeGreaterThan(5);
   });
 
-  it("zákaznická část z guards importuje jen requireCustomer", () => {
+  it("zákaznická část z guards importuje jen requireCustomer / requireCustomerSession", () => {
     const bad = customerFiles.flatMap((f) =>
       guardImports(f)
-        .filter((n) => n !== "requireCustomer")
+        .filter((n) => n !== "requireCustomer" && n !== "requireCustomerSession")
         .map((n) => `${rel(f)}: ${n}`),
     );
     expect(bad).toEqual([]);

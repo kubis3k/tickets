@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { findAuthAccountByEmail } from "@/lib/auth/accounts";
 import { requireAuthSession } from "@/lib/auth/guards";
 import { loginUrl } from "@/lib/auth/redirect";
 import { createSupabaseAdminClient } from "@/lib/auth/supabase-admin";
@@ -54,26 +55,38 @@ export async function acceptInviteAction(
       password,
       email_confirm: true,
     });
+    let acceptorId: string;
     if (error || !data.user) {
-      if (error && isEmailExists(error)) {
+      if (!error || !isEmailExists(error)) return { error: cs.invitations.genericError };
+      const existing = await findAuthAccountByEmail(db, invitation.email);
+      if (!existing || existing.confirmed) {
         return {
           error: cs.invitations.accountExists,
           loginHref: loginUrl(`/invite/${token}`),
         };
       }
-      return { error: cs.invitations.genericError };
+      // Nepotvrzený účet (např. předregistrace cizí osobou): pozvánka prokazuje schránku,
+      // heslo z pozvánky přepíše cokoli dřívějšího a e-mail se potvrdí.
+      const { error: claimError } = await admin.auth.admin.updateUserById(existing.id, {
+        password,
+        email_confirm: true,
+      });
+      if (claimError) return { error: cs.invitations.genericError };
+      acceptorId = existing.id;
+    } else {
+      createdUserId = data.user.id;
+      acceptorId = data.user.id;
     }
-    createdUserId = data.user.id;
 
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email: invitation.email,
       password,
     });
     if (signInError) {
-      await removeCreatedAccount(createdUserId);
+      if (createdUserId) await removeCreatedAccount(createdUserId);
       return { error: cs.invitations.genericError };
     }
-    acceptor = { id: data.user.id, email: invitation.email };
+    acceptor = { id: acceptorId, email: invitation.email };
   }
 
   let result: Awaited<ReturnType<typeof acceptInvitation>>;
