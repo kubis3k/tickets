@@ -15,6 +15,14 @@ export const RESERVED_SLUGS = [
   "invite",
   "auth",
   "admin",
+  "moje-vstupenky",
+  "obchodni-podminky",
+  "ochrana-udaju",
+  "cookies",
+  "kontakt",
+  "checkout",
+  "objednavka",
+  "vstupenka",
 ] as const;
 
 /** Prázdný řetězec / chybějící hodnota → `null`, jinak oříznutý string; pak se validuje `inner`. */

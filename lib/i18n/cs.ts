@@ -14,6 +14,33 @@ export const cs = {
   },
   storefront: {
     tagline: "Prodej vstupenek připravujeme.",
+    myTickets: "Moje vstupenky",
+    homeTitle: "Akce",
+    homeEmpty: "Brzy tu budou akce.",
+    forOrganizers: "Pro pořadatele",
+    myTicketsEmpty: "Zákaznický účet a přehled vstupenek přijdou brzy.",
+    backToEvents: "Zpět na akce",
+    contactTitle: "Kontakt",
+    footerNav: "Patička",
+    legal: {
+      terms: "Obchodní podmínky",
+      privacy: "Ochrana osobních údajů",
+      cookies: "Cookies",
+      contact: "Kontakt",
+    },
+  },
+  operator: {
+    toBeFilled: "Bude doplněno",
+    companyName: "Provozovatel",
+    ico: "IČO",
+    address: "Sídlo",
+    email: "E-mail",
+    phone: "Telefon",
+  },
+  legal: {
+    version: (v: string) => `Verze ${v}`,
+    effectiveFrom: (d: string) => `účinné od ${d}`,
+    draftBadge: "Návrh — datum účinnosti bude doplněno",
   },
   admin: {
     title: "Administrace",
@@ -236,5 +263,9 @@ export const cs = {
   scanner: {
     title: "Skener vstupenek",
     placeholder: "Skener bude doplněn v pozdější fázi.",
+    pickEvent: "Vyber akci",
+    comingSoon: "Skenování přijde ve fázi 4.",
+    online: "Online",
+    offline: "Offline",
   },
 } as const;
