@@ -49,12 +49,12 @@ export function Hero({ eyebrow, title, text, primary, secondary, posterHint, pos
           </div>
         </div>
         <div className="flex flex-col items-start gap-6 max-sm:items-stretch">
-          <p className="inline-flex items-center gap-2 self-start rounded-pill border border-paper/30 bg-paper/15 px-4 py-1.5 text-xs font-bold tracking-[0.15em] text-paper uppercase">
+          <p className="inline-flex items-center gap-2 self-start rounded-pill border border-paper/30 bg-night/25 px-4 py-1.5 text-xs font-bold tracking-[0.15em] text-paper uppercase">
             <Sparkles aria-hidden="true" className="size-4" />
             {eyebrow}
           </p>
           <h1 className="font-display text-[40px] sm:text-6xl lg:text-7xl">{title}</h1>
-          <p className="max-w-md text-lg text-paper/90">{text}</p>
+          <p className="max-w-md text-lg text-paper">{text}</p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href={primary.href} className={cn(pill, "bg-paper text-ink hover:bg-canvas")}>
               {primary.label}

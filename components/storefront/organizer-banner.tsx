@@ -19,7 +19,7 @@ export function OrganizerBanner({ eyebrow, title, cta, href }: OrganizerBannerPr
         />
         <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-bold tracking-[0.15em] text-paper/80 uppercase">{eyebrow}</p>
+            <p className="text-xs font-bold tracking-[0.15em] text-paper uppercase">{eyebrow}</p>
             <h2 className="mt-2 max-w-lg font-display text-[32px] md:text-5xl">{title}</h2>
           </div>
           <Link
