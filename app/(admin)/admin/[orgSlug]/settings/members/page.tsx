@@ -21,7 +21,7 @@ import {
   inviteToOrgAction,
   removeMemberAction,
   revokeOrgInvitationAction,
-} from "../actions";
+} from "../../actions";
 
 export default async function OrgMembersPage({
   params,
