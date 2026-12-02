@@ -14,34 +14,47 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createSupabaseBrowserClient } from "@/lib/auth/supabase-browser";
-import { headerAccount, type HeaderAccount } from "@/lib/customers/header";
+import { fetchHeaderAccount, type HeaderAccount } from "@/lib/customers/header";
 import { CUSTOMER_LOGIN } from "@/lib/customers/paths";
 import { cs } from "@/lib/i18n/cs";
 import { CUSTOMER_HOME } from "@/lib/validation/customer-auth";
 
 const t = cs.customer;
 
+type MenuState = { status: "loading" } | { status: "ready"; account: HeaderAccount | null };
+
 /**
- * Přihlásit / avatar účtu v hlavičce storefrontu. Stav čte ze session v prohlížeči (bez DB
- * a bez serverového požadavku), takže storefront zůstává statický. Jen zobrazení: přístup
+ * Přihlásit / avatar účtu v hlavičce storefrontu. Storefront zůstává statický: v prohlížeči
+ * se jen zjistí, zda existuje session; teprve pak se dotáže `/ucet/stav` (no-store), zda je
+ * to zákazník (člen týmu bez profilu zákazníka vidí „Přihlásit"). Jen zobrazení: přístup
  * k /ucet hlídá `requireCustomer`.
  */
 export function AccountMenu() {
-  const [account, setAccount] = useState<HeaderAccount | null>(null);
+  const [state, setState] = useState<MenuState>({ status: "loading" });
 
   useEffect(() => {
+    let active = true;
+    let seq = 0;
+    const load = async (hasSession: boolean) => {
+      const mine = ++seq;
+      const account = hasSession ? await fetchHeaderAccount() : null; // bez session žádný požadavek
+      if (active && mine === seq) setState({ status: "ready", account });
+    };
     let supabase: ReturnType<typeof createSupabaseBrowserClient>;
     try {
       supabase = createSupabaseBrowserClient();
     } catch {
-      return; // chybějící veřejné env: hlavička zůstane „Přihlásit"
+      void load(false); // chybějící veřejné env: „Přihlásit"
+      return () => {
+        active = false;
+      };
     }
-    let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) setAccount(headerAccount(data.session?.user));
-    });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAccount(headerAccount(session?.user));
+    void supabase.auth.getSession().then(({ data }) => load(Boolean(data.session)));
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        if (session) setState({ status: "loading" });
+        void load(Boolean(session));
+      }
     });
     return () => {
       active = false;
@@ -49,15 +62,23 @@ export function AccountMenu() {
     };
   }, []);
 
+  const account = state.status === "ready" ? state.account : null;
+
   if (!account) {
+    const loading = state.status === "loading";
     return (
       <Button
         asChild
         variant="secondary"
         size="sm"
-        className="max-sm:size-11 max-sm:px-0 sm:has-[>svg]:px-4"
+        className={`max-sm:size-11 max-sm:px-0 sm:has-[>svg]:px-4${loading ? " invisible" : ""}`}
       >
-        <Link href={CUSTOMER_LOGIN} aria-label={t.headerLogin}>
+        <Link
+          href={CUSTOMER_LOGIN}
+          aria-label={t.headerLogin}
+          aria-hidden={loading || undefined}
+          tabIndex={loading ? -1 : undefined}
+        >
           <User aria-hidden="true" />
           <span className="max-sm:sr-only">{t.headerLogin}</span>
         </Link>

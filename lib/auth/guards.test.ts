@@ -356,6 +356,28 @@ describe("requireCustomer", () => {
   });
 });
 
+describe("requireCustomerOrNull", () => {
+  it("anonym → null (bez redirectu)", async () => {
+    await expect(guards.requireCustomerOrNull()).resolves.toBeNull();
+  });
+  it("nepotvrzený e-mail → null", async () => {
+    customerSessionId = "custUnconfirmed";
+    await expect(guards.requireCustomerOrNull()).resolves.toBeNull();
+  });
+  it("člen týmu bez řádku customers → null", async () => {
+    customerSessionId = "staffA";
+    await expect(guards.requireCustomerOrNull()).resolves.toBeNull();
+  });
+  it("zákazník → profil", async () => {
+    customerSessionId = "cust";
+    await expect(guards.requireCustomerOrNull()).resolves.toMatchObject({
+      customerId: "c-1",
+      email: "cust@x.cz",
+      name: "Zákazník",
+    });
+  });
+});
+
 describe("requireCustomerSession", () => {
   it("anonym → /ucet/prihlaseni", async () => {
     await expect(guards.requireCustomerSession()).rejects.toThrow("REDIRECT:/ucet/prihlaseni");

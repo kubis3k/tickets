@@ -127,3 +127,4 @@
 - [UI-gateup] sekce Partneři na úvodní stránce a v patičce (chybí loga)
 - [UI-eventlook] sbalení levého panelu adminu (chevron na hraně) — vynecháno, mění layout grid; udělat s uložením stavu
 - [UI-eventlook] skutečné jméno uživatele adminu místo odvozeného z e-mailu; funkční filtr akcí a data KPI/grafu/živých objednávek
+- [2026-12-02] [ACC] Hlavička ukazuje účet jen se zákaznickým profilem: `GET /ucet/stav` (no-store, private, jen `{ account: { name, email } | null }`) přes nový guard `requireCustomerOrNull` (bez redirectu, bez `// public:` výjimky; MAX_PUBLIC beze změny). Oprava matoucího stavu u člena týmu, který má Supabase session bez řádku `customers`. Prohlížeč se bez session na endpoint neptá, storefront zůstává statický

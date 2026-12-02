@@ -68,7 +68,12 @@ describe("izolace zákaznického účtu a týmu", () => {
   it("zákaznická část z guards importuje jen requireCustomer / requireCustomerSession", () => {
     const bad = customerFiles.flatMap((f) =>
       guardImports(f)
-        .filter((n) => n !== "requireCustomer" && n !== "requireCustomerSession")
+        .filter(
+          (n) =>
+            n !== "requireCustomer" &&
+            n !== "requireCustomerOrNull" &&
+            n !== "requireCustomerSession",
+        )
         .map((n) => `${rel(f)}: ${n}`),
     );
     expect(bad).toEqual([]);
