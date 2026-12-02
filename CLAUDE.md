@@ -80,6 +80,7 @@ Tier se nesmí snížit „protože je to malá změna". Jednořádková změna 
 - Dělej jen to, co patří do aktuální fáze. Co patří jinam, zapiš do `docs/DECISIONS.md` → „Odloženo".
 - Branding (název, doména, logo) jen z `lib/config/brand.ts`. Značka: Livedrop.
 - UI jen podle `docs/DESIGN.md` (tokeny, písma, komponenty). Žádné barvy ani velikosti mimo tokeny.
+- Struktura obrazovek, cesty a flow podle `docs/UX.md`, vzhled podle `docs/DESIGN.md`.
 
 ---
 

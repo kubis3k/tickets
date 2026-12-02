@@ -24,6 +24,7 @@
    - potvrzení 18+ v košíku (checkbox, uloží se k objednávce)
    - převod vstupenky na jinou osobu (zákazník zadá jméno a e-mail nového držitele, starý QR se zneplatní a nový přijde e-mailem; uzávěrka převodů X hodin před akcí)
 10. Jazyk: jen čeština, ale texty v `lib/i18n` kvůli pozdější EN
+11. **Připomínka den před akcí**: transakční e-mail s QR a časem otevření dveří (fáze 3)
 
 ### Mimo v1
 - **Po v1, pro velké akce:** virtuální fronta při spuštění prodeje, sedadla/mapa sálu, bezpečný přeprodej vstupenek
@@ -186,7 +187,7 @@ Vynucuje se na serveru (a navíc Supabase RLS jako pojistka).
 
 ## 10. Storefront
 
-- `/` výpis akcí, `/{org-slug}/{event-slug}` stránka akce, `/checkout`, `/order/{id}` (stažení vstupenek a dokladu).
+- `/` katalog akcí, `/{org-slug}` profil pořadatele, `/{org-slug}/{event-slug}` stránka akce, `/checkout/{reservationId}` pokladna, `/objednavka/{id}` (stažení vstupenek a dokladu). Detail cest v `docs/UX.md`.
 - Mobile-first, rychlé (SSG/ISR pro stránky akcí, dynamická je jen dostupnost).
 - OG obrázky pro sdílení.
 - Branding organizace (logo, barva) na stránce akce.

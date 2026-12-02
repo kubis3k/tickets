@@ -71,11 +71,11 @@ export async function inviteMemberAction(
   } catch {
     // Bez detailu chyby: může obsahovat adresu příjemce. Opakované pozvání starou pozvánku nahradí.
     console.error("invitation email failed");
-    revalidatePath(`/admin/${created.org.slug}/members`);
+    revalidatePath(`/admin/${created.org.slug}/settings/members`);
     return { ok: false, error: cs.invitations.emailFailed };
   }
 
-  revalidatePath(`/admin/${created.org.slug}/members`);
+  revalidatePath(`/admin/${created.org.slug}/settings/members`);
   return { ok: true, message: cs.invitations.inviteSent };
 }
 
@@ -98,6 +98,6 @@ export async function revokeInvitationAction(
     .from(organizations)
     .where(eq(organizations.id, orgId))
     .limit(1);
-  if (org) revalidatePath(`/admin/${org.slug}/members`);
+  if (org) revalidatePath(`/admin/${org.slug}/settings/members`);
   return { ok: true, message: cs.invitations.inviteRevoked };
 }

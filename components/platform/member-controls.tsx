@@ -9,7 +9,7 @@ import { INVITE_ROLES, type InviteRole } from "@/lib/invitations/types";
 import type { MutationResult } from "@/lib/orgs/state";
 
 const selectClass =
-  "border-input h-9 rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "border-line-strong bg-paper text-ink rounded-control h-11 border px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent";
 
 function Feedback({ result }: { result: MutationResult | null }) {
   if (!result) return null;

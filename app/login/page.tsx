@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
+import { LoginErrorAlert } from "@/components/auth/login-error-alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { brand } from "@/lib/config/brand";
+import { Logo } from "@/components/ui/logo";
 import { cs } from "@/lib/i18n/cs";
+import { parseLoginError } from "@/lib/auth/login-error";
 import { safeNext } from "@/lib/auth/redirect";
 import { getSessionUser } from "@/lib/auth/session";
 import { LoginForm } from "./login-form";
@@ -15,23 +17,22 @@ function first(value: string | string[] | undefined): string | undefined {
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const next = safeNext(first(params.next));
+  const error = parseLoginError(first(params.error));
 
   // Přesměruje jen uživatele s řádkem v `users` (osiřelá auth session by jinak cyklila).
   if (await getSessionUser()) redirect(next);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md items-center p-6">
-      <Card className="w-full">
+    <main className="bg-canvas flex min-h-screen flex-col items-center justify-center gap-6 px-4 py-8">
+      <Logo />
+      <Card className="w-full max-w-md">
         <CardHeader>
-          <p className="text-muted-foreground text-sm">{brand.name}</p>
-          <CardTitle className="text-2xl">{cs.auth.loginTitle}</CardTitle>
+          <CardTitle className="font-display text-2xl font-extrabold">
+            {cs.auth.loginTitle}
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {first(params.error) ? (
-            <p role="alert" className="text-destructive text-sm">
-              {cs.auth.callbackError}
-            </p>
-          ) : null}
+          {error ? <LoginErrorAlert code={error} /> : null}
           <LoginForm next={next} />
         </CardContent>
       </Card>

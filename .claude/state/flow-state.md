@@ -1,31 +1,38 @@
 # FLOW STATE — GlobaalTicket
 ## Projekt
-- fáze: 0
-- branch: worktree `claude/globaalticket-orchestration-85a806` → push do `origin/phase-0` (lokální phase-0 drží jiný worktree)
+- fáze: UI (UI základ, docs/phases/PHASE_UI.md); fáze 0 sloučena v main (PR #1–#3)
+- branch: ui-foundation
 ## Aktuální úkol
-- cíl: fáze 0, PR fáze 0 (push do origin/phase-0, PR do main)
+- cíl: UI základ — tokeny, fonty, komponenty, layouty storefront/admin/platform/scan, právní stránky, login UX, opravy z UX auditu; PR do main se screenshoty
 - tier: T4
-- zóna (T4): peníze (lib/money, poplatky), přístupy (guardy, platform/org admin), migrace drizzle/0000–0001
-- status: `done` (PR #1 otevřen, čeká na merge člověkem)
+- zóna (T4): přístupy (app/login, app/auth/confirm/verify, redirect po přihlášení, layouty s guardy)
+- status: done (PR do main otevřen, čeká na merge člověkem)
 ## Checkpoint
-- fáze 0 hotová v PR #1 (https://github.com/kubis3k/tickets/pull/1, head `phase-0`), čeká na merge člověkem (Luigi po proklikání Vercel preview); další: fáze 1 (docs/phases/PHASE_1.md zatím neexistuje)
-- popis PR: docs/phases/PHASE_0_PR.md; pr-reviewer APPROVE (doporučení aplikována v 5996887)
-- poslední dokončený krok: úkol 8 (seed + e2e + README) po opravách 0c01c47; tester e3d5a9e (test/static/audit-coverage.test.ts, test/static/env-contract.test.ts, testy guardů actions, docs/phases/PHASE_0_TEST.md); 19 commitů v `git log --oneline main..HEAD`, poslední 0c01c47; 512 testů zelených
-- audity: úkol 6 security APPROVE + money po opravách (strop fee_fixed 1000 Kč, plátce DPH vyžaduje DIČ); úkol 7 security APPROVE (dcad2df); úkol 8 security po opravách (redirect URL bez *.vercel.app, náhodné heslo v e2e, e2e jen proti localhostu)
-- pr-reviewer: kód schválen, drobná doporučení se právě aplikují (ověř `git status` a zacommituj je do fáze 0)
-- nezacommitované mimo fázi 0 (nepatří do PR, necommitovat s ním): `.claude/hooks/token_tracker.py`, `tools/flow-dash.py`
-- další krok: čekat na merge PR #1 člověkem; případné připomínky z review opravit přes flow na branch `phase-0`; po merge začít fázi 1 (`/phase 1`, nejdřív musí existovat docs/phases/PHASE_1.md). Nemergovat, nepushovat do `main`.
+- poslední dokončený krok: fáze UI hotová; pr-reviewer APPROVE; 651 unit testů, UI e2e 15 passed / 1 skip (owner sekce potřebuje testovací Supabase)
+- rozpracovaný soubor + řádek: —
+- další krok: fáze UI hotová, čeká na merge PR člověkem (Luigi po proklikání preview, scénář docs/phases/PHASE_UI_TEST.md); další: fáze 1 (docs/phases/PHASE_1.md zatím neexistuje). Připomínky z review opravit přes flow na branch ui-foundation.
 ## Plán (aktivní)
-1. [x] Scaffold (T2): Next/TS strict/Tailwind/shadcn/ESLint/Prettier/Vitest/Playwright, brand.ts, i18n/cs.ts, env.ts (Zod), .env.example, CI
-2. [x] Schéma DB (T4 sec+money): lib/db/schema/* dle SPEC §5 + invitations, door_assignments, invoice_sequences, jobs; drizzle/0000; PGlite test
-3. [x] RLS (T4 sec): drizzle/0001_rls.sql, app.is_platform_admin/is_org_member, asUser testy
-4. [x] Auth jádro (T4 sec): lib/auth/*, proxy.ts, /login, /auth/callback, AST test guard-first
-5. [x] Audit + e-mail + pozvánky (T4 sec): lib/audit/record.ts, lib/email, lib/invitations, app/invite/[token]
-6. [x] Platform admin (T4 sec+money): app/(admin)/admin/platform/**, lib/orgs/*, lib/money/{parse,format}, lib/validation/org.ts
-7. [x] Org admin (T4 sec): app/(admin)/admin/[orgSlug]/**, přepínač organizací, members, last-owner invariant
-8. [x] Seed + e2e + README (T4 sec): scripts/seed.ts + lib/seed/* idempotentní, e2e/invite-flow.spec.ts (outbox), README
-9. [ ] PR fáze 0: push origin/phase-0, popis, scénář pro člověka, review APPROVE; merge jen člověk
+0. [x] Dokumentace §1, §6 (faa8c8d); scout + architect plán (schválen automaticky)
+1. [x] Tokeny + fonty: globals.css hex tokeny, next/font Inter+Barlow, font-display, lib/design/contrast.ts + test/static/design-tokens.test.ts
+2. [x] Komponenty components/ui (button,input,label,card,badge,logo,empty-state,kpi-card,poster-card,event-grid) + zákaz shadcn šedých tříd
+3. [x] /_dev/ui: app/%5Fdev/ui, lib/config/dev-tools.ts (dev+preview ano, produkce 404)
+4. [x] Storefront layout, /, /moje-vstupenky, /kontakt, lib/config/operator.ts, RESERVED_SLUGS
+5. [x] Právní stránky: react-markdown+remark-gfm, lib/legal/load.ts, force-static
+6. [x] Admin shell (T4 sec): lib/admin/nav.ts, components/admin/*, placeholdery, settings/members + redirect, revalidatePath
+7. [x] Scanner kostra: tmavá, online-status (guard beze změny)
+8. [x] Kódy chyb auth (T4 sec): lib/auth/login-error.ts, verify 303 expired, callback expired/no_account, safeNext("/")→/admin
+9. [x] Login UX (T4 sec): magic link první, CheckEmail, Poslat znovu 60 s, e2e invite-flow selektory
+10. [x] Screenshoty (docs/phases/ui-screens) + PHASE_UI_TEST.md, critic, pr-reviewer, PR
 ## Invarianty (aktivní)
+- neplatný Origin/Sec-Fetch-Site → nikdy verifyOtp, jen 303 /login?error=expired
+- text chyby jen z enumu v cs.ts, ?error= se nevypisuje, neznámý → callback
+- magic link stejný výsledek pro existující i neexistující e-mail; no_account až po prokázání e-mailu a po signOut
+- každá stránka pod [orgSlug] má guard s rolemi jako menu; staff nemá settings/*
+- /_dev/ui v produkci 404; žádné shadcn šedé; textové dvojice kontrast ≥ 4,5
+- (F0) guard-first, brand literál jen v brand.ts, audit-coverage, no-signup
+## Úkoly fáze 0 (hotové)
+- PR #1 sloučen; podrobnosti v git log a docs/phases/PHASE_0_PR.md
+## Invarianty fáze 0
 - každá tabulka public má RLS; anon 0 řádků; člen A nevidí B
 - server action / route handler: první řádek require*, druhý Zod
 - účet bez řádku v users neprojde guardem; ne-člen → notFound
@@ -58,6 +65,22 @@
 - app/(admin)/admin/[orgSlug]/** : org admin, nastavení, členové, přepínač organizací (úkol 7)
 - lib/seed/* + scripts/seed.ts: idempotentní seed, běží s `--conditions=react-server`
 - e2e/invite-flow.spec.ts: e2e pozvánky přes outbox, jen localhost a testovací Supabase
+- app/globals.css: Tailwind v4 @theme inline, shadcn-neutral oklch (před UI krokem 1)
+- components/ui/: button cva, card/input/label/table; dialog/dropdown/select dosud nepoužité
+- app/(scanner)/scan/layout.tsx: requireAnyMembership (owner/staff/door); requireDoor až F4
+- app/(admin)/admin/[orgSlug]/layout.tsx: guard owner/staff, přepínač <details>, nav
+- app/login/*: heslo + magic link; lib/auth/redirect.ts safeNext default /admin
+- test/static/brand.test.ts: literál značky jen v brand.ts; guard-first: public výjimky 4/6
+- docs/legal/*.md: H1 + blockquote „Verze X, platná od [DATUM]"
+- Next: složka `_x` je private → /_dev přes `%5Fdev`
+- app/globals.css (po UI): hex tokeny, `bg-accent`=ultramarín, shadcn šedé + `dark:` zakázané testem
+- lib/design/contrast.ts + test/static/design-tokens.test.ts: WCAG kontrast + zákaz šedých tříd
+- components/ui/: badge(EventStatusBadge), logo(onDark), empty-state, kpi-card, poster-card, event-grid; Button default 48/sm 44/icon 44
+- lib/config/dev-tools.ts isDevToolsEnabled; app/%5Fdev/ui prerender → VERCEL_ENV v době buildu
+- lib/config/operator.ts (vše null), lib/legal/load.ts (whitelist, sekce „pro vývoj" vyřazené), components/legal/legal-document.tsx
+- lib/admin/nav.ts + components/admin/* (AdminShell); členové /admin/{slug}/settings/members; test/static/org-admin-guards.test.ts
+- lib/auth/login-error.ts (expired/callback/no_account), components/auth/{check-email,login-error-alert}.tsx, lib/auth/resend-countdown.ts
+- lokální dev bez DB: .claude/launch.json „dev-ui" (falešné env, necommitovat); admin/scan jen přes /_dev/ui náhledy
 ## Hotové úkoly
 - [2026-11-26] příprava repozitáře → hotovo
 - [2026-11-27] rozpad fáze 0 (architect) → plán 8 úkolů
@@ -71,6 +94,8 @@
 - [2026-11-28] úkol 8 Seed + e2e + README → security po opravách (redirect URL bez *.vercel.app, náhodné heslo v e2e, e2e jen localhost) (92a07b3, 0c01c47)
 - [2026-11-28] tester → audit-coverage, env-contract, testy guardů, PHASE_0_TEST.md; 512 testů zelených (e3d5a9e)
 - [2026-11-28] pr-reviewer → REQUEST CHANGES jen kvůli checkpointu; čeká na APPROVE po aktualizaci
+- [2026-12-02] fáze UI (tokeny, komponenty, storefront, právní stránky, admin shell, scanner kostra, login UX) → security APPROVE ×2, pr-reviewer APPROVE
+
 ## Otevřené otázky / blokery
 - finální název produktu (brand config), výše provize, refund policy, obchodní podmínky
 - rizika pro fázi 1:
@@ -79,3 +104,4 @@
   - webhook Stripe bude potřebovat další výjimku `// public:` (limit 6 v guard-first testu)
   - poplatky do application_fee jen přes lib/money
   - Vercel preview a produkce sdílejí DB (oddělit až ve fázi 7)
+- P3 (odloženo): login heslem dál ukazuje no_account jen po platném hesle; 60 s cooldown jen v klientu (rate limit F7)

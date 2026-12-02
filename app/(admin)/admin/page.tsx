@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { signOut } from "@/lib/auth/actions";
 import { requireAuthenticated } from "@/lib/auth/guards";
 import { resolveAdminLanding } from "@/lib/auth/landing";
 import { getAuthRepo } from "@/lib/auth/repo";
@@ -14,7 +16,12 @@ export default async function AdminHome() {
   return (
     <main className="mx-auto max-w-2xl p-8">
       <h1 className="text-2xl font-semibold">{cs.admin.noOrganizationTitle}</h1>
-      <p className="text-muted-foreground mt-2">{cs.admin.noOrganizationText}</p>
+      <p className="text-muted mt-2">{cs.admin.noOrganizationText}</p>
+      <form action={signOut} className="mt-6">
+        <Button type="submit" variant="outline">
+          {cs.auth.signOut}
+        </Button>
+      </form>
     </main>
   );
 }

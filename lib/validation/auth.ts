@@ -19,6 +19,8 @@ export const callbackSchema = z.object({
   token_hash: z.string().min(1).max(2048).optional(),
   type: z.enum(["email", "magiclink"]).optional(),
   next: z.string().max(2048).optional(),
+  /** Chyba, kterou Supabase přidá do query (např. `otp_expired`). */
+  error_code: z.string().max(100).optional(),
 });
 
 /** Potvrzení magic linku: `token_hash` + `type` jsou povinné. */

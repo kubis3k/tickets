@@ -57,7 +57,7 @@ export async function changeMemberRoleAction(
   if (!result.ok) {
     return { ok: false, error: result.reason === "last_owner" ? e.lastOwner : e.notMember };
   }
-  revalidatePath(`/admin/${org.slug}/members`);
+  revalidatePath(`/admin/${org.slug}/settings/members`);
   // Owner, který si sám sníží roli, už na správu členů nemá nárok.
   if (parsed.data.userId === user.id && parsed.data.role !== "owner") {
     redirect(`/admin/${org.slug}`);
@@ -79,7 +79,7 @@ export async function removeMemberAction(
   if (!result.ok) {
     return { ok: false, error: result.reason === "last_owner" ? e.lastOwner : e.notMember };
   }
-  revalidatePath(`/admin/${org.slug}/members`);
+  revalidatePath(`/admin/${org.slug}/settings/members`);
   if (parsed.data.userId === user.id) redirect("/admin");
   return { ok: true, message: cs.platform.removed };
 }

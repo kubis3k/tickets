@@ -25,7 +25,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
     <main className="mx-auto flex min-h-screen max-w-md items-center p-6">
       <Card className="w-full">
         <CardHeader>
-          <p className="text-muted-foreground text-sm">{brand.name}</p>
+          <p className="text-muted text-sm">{brand.name}</p>
           <CardTitle className="text-2xl">{title}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>
@@ -55,8 +55,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const summary = (
     <div className="space-y-1 text-sm">
       <p>{cs.invitations.intro(invitation.orgName, cs.roles[invitation.role])}</p>
-      <p className="text-muted-foreground">{cs.invitations.forEmail(invitation.emailMasked)}</p>
-      <p className="text-muted-foreground">
+      <p className="text-muted">{cs.invitations.forEmail(invitation.emailMasked)}</p>
+      <p className="text-muted">
         {cs.invitations.validUntil(formatCzDate(invitation.expiresAt))}
       </p>
     </div>

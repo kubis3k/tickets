@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientEnv } from "@/lib/config/env.client";
+import { isExpiredAuthCode, loginErrorUrl } from "@/lib/auth/login-error";
 import { isInviteNext, safeNext } from "@/lib/auth/redirect";
 import { getAuthRepo } from "@/lib/auth/repo";
 import { createSupabaseServerClient } from "@/lib/auth/supabase-server";
@@ -18,8 +19,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     token_hash: params.get("token_hash") ?? undefined,
     type: params.get("type") ?? undefined,
     next: params.get("next") ?? undefined,
+    error_code: params.get("error_code") ?? undefined,
   });
-  if (!parsed.success) return redirectTo("/login?error=callback");
+  if (!parsed.success) return redirectTo(loginErrorUrl("callback"));
 
   const { code, token_hash: tokenHash, type } = parsed.data;
   const next = safeNext(parsed.data.next);
@@ -30,19 +32,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const query = new URLSearchParams({ token_hash: tokenHash, type, next });
     return redirectTo(`/auth/confirm?${query.toString()}`);
   }
-  if (!code) return redirectTo("/login?error=callback");
+  if (!code) {
+    return redirectTo(loginErrorUrl(isExpiredAuthCode(parsed.data.error_code) ? "expired" : "callback"));
+  }
 
   const supabase = await createSupabaseServerClient();
   let userId: string | null = null;
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (!error) userId = data.user?.id ?? null;
-  if (!userId) return redirectTo("/login?error=callback");
+  if (!userId) {
+    return redirectTo(loginErrorUrl(isExpiredAuthCode(error?.code) ? "expired" : "callback"));
+  }
 
   // Auth účet bez řádku v `users` do administrace nepatří.
   // Výjimka: návrat na přijetí pozvánky (řádek v `users` vznikne až při přijetí).
   if (!(await getAuthRepo().findAppUser(userId)) && !isInviteNext(next)) {
     await supabase.auth.signOut();
-    return redirectTo("/login?error=callback");
+    return redirectTo(loginErrorUrl("no_account"));
   }
 
   return redirectTo(next);

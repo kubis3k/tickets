@@ -28,7 +28,7 @@ export default async function PlatformOrganizationsPage() {
         </Button>
       </div>
       {orgs.length === 0 ? (
-        <p className="text-muted-foreground">{t.noOrganizations}</p>
+        <p className="text-muted">{t.noOrganizations}</p>
       ) : (
         <Table>
           <TableHeader>

@@ -29,11 +29,11 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Sear
     <main className="mx-auto flex min-h-screen max-w-md items-center p-6">
       <Card className="w-full">
         <CardHeader>
-          <p className="text-muted-foreground text-sm">{brand.name}</p>
+          <p className="text-muted text-sm">{brand.name}</p>
           <CardTitle className="text-2xl">{cs.auth.confirmTitle}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-muted-foreground text-sm">{cs.auth.confirmText}</p>
+          <p className="text-muted text-sm">{cs.auth.confirmText}</p>
           <form method="post" action="/auth/confirm/verify" className="space-y-4">
             <input type="hidden" name="token_hash" value={parsed.data.token_hash} />
             <input type="hidden" name="type" value={parsed.data.type} />

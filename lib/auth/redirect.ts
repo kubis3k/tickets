@@ -21,6 +21,8 @@ export function safeNext(
 ): string {
   if (typeof next !== "string" || next.length === 0 || next.length > 2048) return fallback;
   if (!next.startsWith("/") || next.startsWith("//")) return fallback;
+  // po přihlášení nikdo nepatří na "/" (storefront), výchozí cíl je administrace
+  if (next === "/") return fallback;
   if (hasForbiddenChar(next)) return fallback;
   try {
     if (new URL(next, PLACEHOLDER_ORIGIN).origin !== PLACEHOLDER_ORIGIN) return fallback;

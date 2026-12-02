@@ -26,7 +26,7 @@ export function AcceptForm({
       <input type="hidden" name="token" value={token} />
       {needsPassword ? (
         <div className="space-y-2">
-          <p className="text-muted-foreground text-sm">{cs.invitations.setPasswordHint}</p>
+          <p className="text-muted text-sm">{cs.invitations.setPasswordHint}</p>
           <Label htmlFor="invite-password">{cs.invitations.password}</Label>
           <Input
             id="invite-password"
@@ -37,7 +37,7 @@ export function AcceptForm({
             maxLength={72}
             required
           />
-          <p className="text-muted-foreground text-xs">{cs.invitations.passwordMin}</p>
+          <p className="text-muted text-xs">{cs.invitations.passwordMin}</p>
         </div>
       ) : null}
       {state.error ? (
@@ -54,7 +54,7 @@ export function AcceptForm({
         {needsPassword ? cs.invitations.createAndAccept : cs.invitations.accept}
       </Button>
       {needsPassword ? (
-        <p className="text-muted-foreground text-center text-sm">
+        <p className="text-muted text-center text-sm">
           {cs.invitations.haveAccount}{" "}
           <Link href={loginHref} className="underline">
             {cs.invitations.signInLink}

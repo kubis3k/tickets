@@ -34,21 +34,44 @@ beforeEach(() => {
 });
 
 describe("POST /auth/confirm/verify", () => {
-  it("bez Origin → 403, token se nepoužije", async () => {
-    const res = await POST(req({}));
-    expect(res.status).toBe(403);
+  function expectExpired(res: Response): void {
+    expect(res.status).toBe(303);
+    const loc = new URL(res.headers.get("location") ?? "");
+    expect(loc.pathname).toBe("/login");
+    expect(loc.searchParams.get("error")).toBe("expired");
     expect(verifyOtp).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  }
+
+  it("bez Origin → 303 /login?error=expired, token se nepoužije", async () => {
+    expectExpired(await POST(req({})));
   });
 
-  it("cizí Origin → 403", async () => {
-    const res = await POST(req({ origin: "https://evil.example" }));
-    expect(res.status).toBe(403);
-    expect(verifyOtp).not.toHaveBeenCalled();
+  it("cizí Origin → 303 /login?error=expired", async () => {
+    expectExpired(await POST(req({ origin: "https://evil.example" })));
   });
 
-  it("Sec-Fetch-Site cross-site → 403", async () => {
-    const res = await POST(req({ origin: "http://localhost:3000", "sec-fetch-site": "cross-site" }));
-    expect(res.status).toBe(403);
+  it("Sec-Fetch-Site cross-site → 303 /login?error=expired", async () => {
+    expectExpired(
+      await POST(req({ origin: "http://localhost:3000", "sec-fetch-site": "cross-site" })),
+    );
+  });
+
+  it("chyba verifyOtp → /login?error=expired", async () => {
+    verifyOtp.mockResolvedValue({ data: { user: null }, error: { code: "otp_expired" } });
+    const res = await POST(req({ origin: "http://localhost:3000" }));
+    expect(res.status).toBe(303);
+    expect(new URL(res.headers.get("location") ?? "").searchParams.get("error")).toBe("expired");
+  });
+
+  it("nevalidní formulář → /login?error=callback bez verifyOtp", async () => {
+    const bad = new NextRequest("http://localhost:3000/auth/confirm/verify", {
+      method: "POST",
+      headers: { origin: "http://localhost:3000" },
+      body: new URLSearchParams({ type: "email" }),
+    });
+    const res = await POST(bad);
+    expect(new URL(res.headers.get("location") ?? "").searchParams.get("error")).toBe("callback");
     expect(verifyOtp).not.toHaveBeenCalled();
   });
 
@@ -75,9 +98,11 @@ describe("POST /auth/confirm/verify", () => {
       expect(signOut).not.toHaveBeenCalled();
     });
 
-    it("jiné next → odhlášení a /login?error=callback", async () => {
+    it("jiné next → odhlášení a /login?error=no_account", async () => {
       const res = await POST(req(sameOrigin, "/admin"));
-      expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/login");
+      const loc = new URL(res.headers.get("location") ?? "");
+      expect(loc.pathname).toBe("/login");
+      expect(loc.searchParams.get("error")).toBe("no_account");
       expect(signOut).toHaveBeenCalled();
     });
 
