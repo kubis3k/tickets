@@ -2,26 +2,32 @@
 @import "tw-animate-css";
 
 /*
- * Design tokeny podle docs/DESIGN.md §2–§4. Tmavý režim až po v1.
- * Pozor na jména: `accent` = ultramarín, `muted` = šedý text (ne shadcn významy).
+ * Design tokeny podle docs/DESIGN.md §2–§4. Tmavý režim storefrontu/adminu až po v1; scanner má tokeny night*.
+ * Pozor na jména: `accent` = fialová, `muted` = šedý text (ne shadcn významy).
  */
 :root {
-  --ink: #0b0b12;
+  --ink: #181129;
   --paper: #ffffff;
-  --canvas: #f6f6f9;
-  --line: #ececf2;
-  --line-strong: #dadae3;
-  --muted: #5b5b6b;
-  --muted-2: #6e6e7e;
-  --accent: #3d3dff;
-  --accent-soft: #f0f0ff;
-  --lime: #c6f432;
+  --canvas: #f7f7fc;
+  --line: #eceaf4;
+  --line-strong: #dad6e6;
+  --muted: #5e5873;
+  --muted-2: #6e6880;
+  --accent: #8b00ff;
+  --accent-soft: #f3e8ff;
   --warn-bg: #fff6e8;
   --warn-fg: #5a3a00;
   --danger: #b4441c;
   --success: #3fae2a;
   --success-bg: #e6f8d0;
   --success-fg: #2f5a00;
+
+  /* scanner (tmavý povrch) */
+  --night: #12051f;
+  --night-surface: #1d0c2e;
+  --night-raised: #26123a;
+  --night-muted: #b9b0cc;
+  --accent-night: #b152ff;
 
   /* shadcn role namapované na tokeny */
   --background: var(--paper);
@@ -50,13 +56,17 @@
   --color-muted-2: var(--muted-2);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
-  --color-lime: var(--lime);
   --color-warn-bg: var(--warn-bg);
   --color-warn-fg: var(--warn-fg);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-success-bg: var(--success-bg);
   --color-success-fg: var(--success-fg);
+  --color-night: var(--night);
+  --color-night-surface: var(--night-surface);
+  --color-night-raised: var(--night-raised);
+  --color-night-muted: var(--night-muted);
+  --color-accent-night: var(--accent-night);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -73,7 +83,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* radius: karty 16, plakát 18, tlačítka/inputy 12, pill 999 */
+  /* radius: karty 16, plakát 18, inputy 12, tlačítka pilulka 9999 */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 12px;
@@ -81,20 +91,22 @@
   --radius-card: 16px;
   --radius-poster: 18px;
   --radius-control: 12px;
-  --radius-pill: 999px;
+  --radius-pill: 9999px;
 
-  /* stín: nejvýš jemný 1px (DESIGN §4) */
-  --shadow-xs: 0 1px 2px rgba(11, 11, 18, 0.06);
-  --shadow-sm: 0 1px 2px rgba(11, 11, 18, 0.06);
-  --shadow-md: 0 1px 2px rgba(11, 11, 18, 0.06);
-  --shadow-lg: 0 1px 2px rgba(11, 11, 18, 0.06);
+  /* stíny: card a glow (DESIGN §4) */
+  --shadow-xs: 0 1px 2px rgba(40, 20, 80, 0.06);
+  --shadow-sm: 0 1px 2px rgba(40, 20, 80, 0.06);
+  --shadow-card: 0 12px 32px rgba(40, 20, 80, 0.08);
+  --shadow-glow: 0 10px 30px rgba(139, 0, 255, 0.22);
+  --shadow-md: var(--shadow-card);
+  --shadow-lg: var(--shadow-card);
 }
 
 @utility font-display {
-  font-family: var(--font-display), "Arial Narrow", sans-serif;
-  text-transform: uppercase;
-  line-height: 0.95;
-  letter-spacing: -0.005em;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 @layer base {

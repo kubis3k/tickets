@@ -16,13 +16,17 @@ const TOKENS = [
   "muted-2",
   "accent",
   "accent-soft",
-  "lime",
   "warn-bg",
   "warn-fg",
   "danger",
   "success",
   "success-bg",
   "success-fg",
+  "night",
+  "night-surface",
+  "night-raised",
+  "night-muted",
+  "accent-night",
 ] as const;
 
 function rootBlock(): string {
@@ -51,9 +55,19 @@ describe("design tokeny (app/globals.css)", () => {
   });
 
   it("hodnoty odpovídají DESIGN §2", () => {
-    expect(hex("ink").toLowerCase()).toBe("#0b0b12");
-    expect(hex("accent").toLowerCase()).toBe("#3d3dff");
-    expect(hex("lime").toLowerCase()).toBe("#c6f432");
+    expect(hex("ink").toLowerCase()).toBe("#181129");
+    expect(hex("canvas").toLowerCase()).toBe("#f7f7fc");
+    expect(hex("line").toLowerCase()).toBe("#eceaf4");
+    expect(hex("line-strong").toLowerCase()).toBe("#dad6e6");
+    expect(hex("muted").toLowerCase()).toBe("#5e5873");
+    expect(hex("muted-2").toLowerCase()).toBe("#6e6880");
+    expect(hex("accent").toLowerCase()).toBe("#8b00ff");
+    expect(hex("accent-soft").toLowerCase()).toBe("#f3e8ff");
+    expect(hex("night").toLowerCase()).toBe("#12051f");
+    expect(hex("night-surface").toLowerCase()).toBe("#1d0c2e");
+    expect(hex("night-raised").toLowerCase()).toBe("#26123a");
+    expect(hex("night-muted").toLowerCase()).toBe("#b9b0cc");
+    expect(hex("accent-night").toLowerCase()).toBe("#b152ff");
     expect(hex("success-bg").toLowerCase()).toBe("#e6f8d0");
     expect(hex("success-fg").toLowerCase()).toBe("#2f5a00");
   });
@@ -95,10 +109,15 @@ describe("design tokeny (app/globals.css)", () => {
     ["warn-fg", "warn-bg"],
     ["success-fg", "success-bg"],
     ["paper", "ink"],
-    ["ink", "lime"],
     ["danger", "paper"],
     ["muted-2", "canvas"],
-    ["lime", "ink"],
+    ["paper", "accent"],
+    ["accent", "canvas"],
+    ["accent-night", "night"],
+    ["night-muted", "night"],
+    ["night-muted", "night-raised"],
+    ["paper", "night-raised"],
+    ["success", "night"],
   ];
 
   it.each(pairs)("kontrast %s na %s je alespoň 4,5 : 1", (fg, bg) => {
@@ -121,6 +140,8 @@ describe("zákaz shadcn šedých rolí a Tailwind šedí v app/ a components/", 
     ["bg-muted (shadcn)", /\bbg-muted(?![-\w])/],
     ["accent-foreground", /accent-foreground/],
     ["bg-gray/zinc/neutral/slate/stone", /\b(?:bg|text|border|ring|divide|from|to|via)-(?:gray|zinc|neutral|slate|stone)-\d/],
+    ["lime (zrušená limetka)", /lime/],
+    ["Barlow (zrušené písmo)", /Barlow/],
     ["dark: varianta (tmavý režim až po v1)", /\bdark:/],
   ];
   const files = ["app", "components"]
