@@ -47,7 +47,7 @@ describe("šablony e-mailů zákaznického účtu", () => {
 
 describe("createCustomerMailer", () => {
   it("posílá správné šablony a předměty", async () => {
-    const send = vi.fn(async (_input: SendEmailInput) => ({ id: "1" }));
+    const send = vi.fn<(input: SendEmailInput) => Promise<{ id: string }>>(async () => ({ id: "1" }));
     const mailer = createCustomerMailer(send);
     await mailer.confirm("a@b.cz", url);
     await mailer.exists("a@b.cz", "l", "f");
