@@ -29,6 +29,7 @@ Inspirace: GateUP (světlý povrch, fialový akcent, pilulková tlačítka, kart
 | `night-surface` | `#1D0C2E` | Plochy scanneru |
 | `night-raised` | `#26123A` | Panely a karty scanneru |
 | `night-muted` | `#B9B0CC` | Sekundární text na `night` a `night-raised` |
+| `kpi-tint-1..4` | `#B152FF` / `#E0459F` / `#3B82F6` / `#3FAE2A` | Jen jako tónované pozadí KPI karet adminu (radial gradient 24 % opacity, čtverec ikony 16 %). **Nikdy pro text ani ikony** (hlídá test) |
 | `accent-night` | `#B152FF` | Akcent na `night` (ikony, zvýraznění). **Nikdy jako text na `night-raised`** (kontrast 4,49 : 1) |
 
 Kontrast textu min. 4,5 : 1 (hlídá `test/static/design-tokens.test.ts`). Barvy se nerozlišují jen odstínem.
@@ -77,7 +78,15 @@ Hero nadpis 40 mobil / 64–72 desktop, nadpis sekce 40 / 48. Fonty přes `next/
 | **Nákupní lišta** | Sticky dole, `ink`, radius nahoře 22, vlevo počet + cena (display, bílá), vpravo CTA `accent` s bílým textem |
 | **Formuláře** | Label nad inputem (600 13), input 48 px, radius 12, okraj `line-strong`, focus ring accent 2 px |
 | **Vstupenka (QR)** | Tmavá hlavička `ink` s „VSTUPENKA 1/2" a názvem display, QR na bílé, perforace (čárkovaná linka), mřížka údajů |
-| **Admin KPI karta** | Bílá, `shadow-card`, bez okraje, štítek 11 px, číslo display 44. Zvýrazněná karta (`bg-accent` + bílé číslo) jen jedna na obrazovku |
+| **Admin shell** | Desktop `lg`: levý panel 264 px (`paper`, pravá linka `line`): logo → **karta uživatele** (`canvas`, radius 16, p 16, avatar 40 `accent` s bílým písmenem, jméno 600 15, role `muted` 13: Vlastník / Tým / Vstup / Platform admin) → pole **Aktivní firma** (rámeček `line-strong`, radius 12, výška 48, plovoucí štítek 12 `muted` na hraně, chevron; jen org admin) → navigace (položka výška 44, radius 12, ikona 20 `muted`, text 15; aktivní `accent-soft` + `accent` 600). Horní lišta obsahu bez pozadí, vpravo avatar 40 (cíl 44) s menu (jméno, e-mail, Odhlásit). Mobil: bílá hlavička (logo, kompaktní přepínač org jako pilulka, avatar) + spodní lišta 4 + „Více". Obsah max 1160. Sbalení panelu nemáme |
+| **Hlavička stránky adminu** (`PageHeader`) | Nadpis display 36 (32 mobil), pod ním drobečky 14 (předchozí odkaz `accent` 500, aktuální `muted`, oddělovač •), vpravo slot pro akce. Místo drobečků smí být `subtitle` (Přehled: název organizace + „● Živě · aktualizováno HH:MM", tečka `success`) |
+| **Segmentový přepínač** | Pilulky v rámečku `line-strong` na `paper`, aktivní `canvas` + 600, `radiogroup` se šipkami, min. výška 36 (malý 32 v kartě grafu). Zatím jen klientský stav |
+| **Dashboard KPI karta** | `paper`, radius 20, `shadow-card`, v pravém horním rohu radial gradient z `kpi-tint-*` (utilita `kpi-glow` + `--glow`). Štítek versálky 12 `muted` s prostrkáním 0,12 em, vpravo čtverec 36 radius 12 s tónem a ikonou `ink`, číslo display 36, vysvětlivka 13 `muted`, dole `aria-hidden` místo na sparkline. Jemný přechod je výjimka z „žádné gradienty" jen pro tyto karty |
+| **Karty přehledu** | Graf „Prodeje v čase" (2/3) a „Živé objednávky" (1/3): `paper`, radius 20, `shadow-card`, nadpis versálky 12 `muted`, prázdný stav v čárkovaném rámečku. Zelená tečka „Živě" (text `success-fg`) |
+| **Bento akcí** | Mřížka 4 sloupce × 2 řádky: velká karta vlevo (2×2 buňky), 4 malé vpravo. Karta = plakát (`next/image`, `object-cover`, radius 20), přes něj scrim `poster-scrim` (`night` → průhledná, spodních 40 % kryto 92 %), bílý titulek display (velká 32, malá 18) a řádek „so 12. 12. · Místo, Město" v `paper` 90 %. Velká karta má primární pilulku „Vstupenky". Text vždy jen v krytém spodku scrimu (kontrast ≥ 4,5, test). Pod `lg` karty pod sebou |
+| **Karusel akcí** | Nadpis display 32, podnadpis `muted` 14, vpravo odkaz „Zobrazit vše ›" `accent` 600 a dvě kulatá tlačítka šipek 44 (od `sm`, `aria-label`). Scroll-snap řada plakátů 4:5 radius 16, štítek „Vyprodáno" vlevo nahoře (`danger` + `paper`, kontrast testován), pod plakátem titulek 600 16 a datum · místo `muted` 13 |
+| **Filtr akcí** | Karta `paper` radius 20 se třemi spouštěči: štítek versálky 12 `muted` (KDE / CO / KDY) nad hodnotou display 600 22 s chevronem. Zatím `aria-disabled` (bez funkce) |
+| **Admin KPI karta (starší, `KpiCard`)** | Bílá, `shadow-card`, bez okraje, štítek 11 px, číslo display 44. Zvýrazněná karta (`bg-accent` + bílé číslo) jen jedna na obrazovku |
 | **Admin menu** | Aktivní položka `accent-soft` + text `accent`. Odznak „nové" = `accent-soft` + text `accent` |
 
 ## 6. Ikony

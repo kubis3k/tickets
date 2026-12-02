@@ -118,6 +118,55 @@ test.describe("admin menu (náhled /_dev/ui/admin)", () => {
   });
 });
 
+test.describe("admin přehled (náhled /_dev/ui/admin)", () => {
+  test("desktop 1440: karta uživatele, Aktivní firma, hlavička a 4 KPI", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/_dev/ui/admin");
+    const aside = page.locator("aside");
+    await expect(aside.getByText(cs.admin.roles.owner)).toBeVisible();
+    await expect(aside.getByRole("button", { name: new RegExp(cs.admin.activeOrg) })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: cs.admin.nav.overview })).toBeVisible();
+    await expect(page.locator('[data-slot="dashboard-kpi"]')).toHaveCount(4);
+  });
+
+  test("segmentový přepínač období mění aktivní volbu", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/_dev/ui/admin");
+    const group = page.getByRole("radiogroup", { name: cs.admin.dashboard.periodLabel });
+    await group.getByRole("radio", { name: cs.admin.dashboard.periods.week }).click();
+    await expect(group.getByRole("radio", { name: cs.admin.dashboard.periods.week })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(group.getByRole("radio", { name: cs.admin.dashboard.periods.month })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+
+  test("mobil 390: bez vodorovného posunu", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/_dev/ui/admin");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("komponenty akcí (/_dev/ui)", () => {
+  test("bento, karusel a filtr se vykreslí, filtr je neaktivní", async ({ page }) => {
+    await page.goto("/_dev/ui");
+    await expect(page.locator('[data-slot="event-bento-card"]')).toHaveCount(5);
+    await expect(page.getByRole("button", { name: cs.storefront.events.next })).toBeVisible();
+    await expect(page.getByText(cs.storefront.events.soldOut)).toBeVisible();
+    const filter = page.getByRole("group", { name: cs.storefront.events.filterLabel });
+    for (const b of await filter.getByRole("button").all()) {
+      await expect(b).toHaveAttribute("aria-disabled", "true");
+    }
+  });
+});
+
 test.describe("scanner náhled", () => {
   test("/_dev/ui/scan: tmavé pozadí a text Online/Offline", async ({ page }) => {
     await page.goto("/_dev/ui/scan");

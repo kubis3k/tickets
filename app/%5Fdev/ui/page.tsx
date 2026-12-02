@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Inbox } from "lucide-react";
+import { Inbox, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DashboardKpi } from "@/components/admin/dashboard-kpi";
+import { PageHeader } from "@/components/admin/page-header";
 import { LoginErrorAlert } from "@/components/auth/login-error-alert";
 import { Badge,EventStatusBadge, type EventStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,10 @@ import { Input } from "@/components/ui/input";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/ui/logo";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { EventBento, type ActionEvent } from "@/components/storefront/event-bento";
+import { EventCarousel } from "@/components/storefront/event-carousel";
+import { EventFilterBar } from "@/components/storefront/event-filter-bar";
 import type { PosterEvent } from "@/components/ui/poster-card";
 import { isDevToolsEnabled } from "@/lib/config/dev-tools";
 import { CheckEmailDemo } from "./check-email-demo";
@@ -57,6 +63,17 @@ const mockEvents: ReadonlyArray<PosterEvent> = [
   { id: "6", title: "Betonový sál", dateLabel: "Pá 11. 4. · 20:30", venue: "Továrna 12, Kladno", href: "#" },
   { id: "7", title: "Modrá hodina", dateLabel: "So 19. 4. · 19:00", venue: "Terasa Nad Řekou, Olomouc", href: "#" },
   { id: "8", title: "Poslední vlak", dateLabel: "Pá 25. 4. · 23:00", venue: "Nádraží Dno, Pardubice", href: "#" },
+];
+
+// Mock akce pro nové storefront komponenty: lokální gradientové SVG z public/_dev, žádné hotlinky.
+const actionEvents: ReadonlyArray<ActionEvent> = [
+  { id: "a1", title: "Noční vlna: Closing party", dateLabel: "so 12. 12.", venue: "Klub Přístav, Praha", href: "#", imageSrc: "/_dev/poster-1.svg" },
+  { id: "a2", title: "Zlatý sklep", dateLabel: "ne 13. 12.", venue: "Sklep 7, Brno", href: "#", imageSrc: "/_dev/poster-2.svg" },
+  { id: "a3", title: "Lodní horečka", dateLabel: "pá 18. 12.", venue: "Loď Mlýn, Ostrava", href: "#", imageSrc: "/_dev/poster-3.svg" },
+  { id: "a4", title: "Elektrický pátek", dateLabel: "pá 18. 12.", venue: "Hala Zlatá, Plzeň", href: "#", imageSrc: "/_dev/poster-4.svg" },
+  { id: "a5", title: "Ráno po", dateLabel: "so 19. 12.", venue: "Zahrada Vltava, Praha", href: "#", imageSrc: "/_dev/poster-5.svg" },
+  { id: "a6", title: "Betonový sál", dateLabel: "so 19. 12.", venue: "Továrna 12, Kladno", href: "#", imageSrc: "/_dev/poster-2.svg", soldOut: true },
+  { id: "a7", title: "Modrá hodina", dateLabel: "ne 20. 12.", venue: "Terasa Nad Řekou, Olomouc", href: "#", imageSrc: "/_dev/poster-4.svg" },
 ];
 
 function Section({ id, title, children }: { id?: string; title: string; children?: ReactNode }) {
@@ -220,6 +237,44 @@ export default function DevUiPage() {
 
         <Section title="Mřížka plakátů">
           <EventGrid events={mockEvents} />
+        </Section>
+
+        <Section title="Bento akcí">
+          <EventBento events={actionEvents} />
+        </Section>
+
+        <Section title="Karusel akcí">
+          <EventCarousel
+            title="Dnes a tento týden"
+            subtitle="Do 8. 12."
+            showAllHref="#"
+            events={actionEvents}
+          />
+        </Section>
+
+        <Section title="Filtr akcí">
+          <EventFilterBar />
+        </Section>
+
+        <Section title="Admin: hlavička stránky, přepínač, KPI">
+          <PageHeader
+            title="Statistiky"
+            breadcrumbs={[{ label: "Přehled", href: "#" }, { label: "Statistiky" }]}
+            actions={
+              <SegmentedControl
+                label="Období"
+                options={[
+                  { value: "d", label: "Dnes" },
+                  { value: "w", label: "1 týden" },
+                  { value: "m", label: "1 měsíc" },
+                ]}
+              />
+            }
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DashboardKpi label="Obrat" value="84 200 Kč" hint="Za zvolené období" icon={Wallet} tint={1} />
+            <DashboardKpi label="Prodané vstupenky" value="128" hint="Bez vrácených" icon={Ticket} tint={2} />
+          </div>
         </Section>
 
         <section id="check-email" className="flex flex-col gap-4">
