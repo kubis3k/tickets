@@ -3,7 +3,8 @@ CREATE SCHEMA IF NOT EXISTS auth;
 
 CREATE TABLE IF NOT EXISTS auth.users (
   id uuid PRIMARY KEY,
-  email text
+  email text,
+  email_confirmed_at timestamptz
 );
 
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid

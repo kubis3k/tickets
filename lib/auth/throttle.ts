@@ -5,8 +5,16 @@ import { authThrottle } from "@/lib/db/schema";
 import type { AnyDb } from "@/lib/db/types";
 
 /** Druh akce + limit v okně. `kind` je součást hashovaného klíče. */
-export type ThrottleDef = { readonly kind: string; readonly limit: number; readonly windowSec: number };
-export type ThrottleRule = { readonly key: string; readonly limit: number; readonly windowSec: number };
+export type ThrottleDef = {
+  readonly kind: string;
+  readonly limit: number;
+  readonly windowSec: number;
+};
+export type ThrottleRule = {
+  readonly key: string;
+  readonly limit: number;
+  readonly windowSec: number;
+};
 
 /** Limity veřejných zákaznických auth akcí (plán ACC). */
 export const THROTTLE = {
@@ -36,7 +44,12 @@ export function rule(def: ThrottleDef, subject: string): ThrottleRule {
  * Jeden atomický upsert: nový klíč = 1, v okně +1 (zastropeno na limit + 1), po okně reset na 1.
  * Vrací true, když je pokus v limitu. Žádné „přečti, spočítej, zapiš" v aplikaci.
  */
-export async function hit(db: AnyDb, key: string, limit: number, windowSec: number): Promise<boolean> {
+export async function hit(
+  db: AnyDb,
+  key: string,
+  limit: number,
+  windowSec: number,
+): Promise<boolean> {
   const expired = sql`${authThrottle.windowStart} <= now() - make_interval(secs => ${windowSec})`;
   const [row] = await db
     .insert(authThrottle)
