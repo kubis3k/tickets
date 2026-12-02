@@ -45,7 +45,7 @@ export function OverviewPlaceholder({ orgName }: { orgName: string }) {
         }
         actions={
           <>
-            <SegmentedControl options={periods} defaultValue="month" label={t.periodLabel} />
+            <SegmentedControl options={periods} defaultValue="month" label={t.periodLabel} className="min-w-0 flex-1 justify-between sm:flex-none" />
             <RefreshButton />
           </>
         }

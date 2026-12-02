@@ -60,8 +60,8 @@ export function SegmentedControl({
             onClick={() => setValue(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              "shrink-0 rounded-pill px-4 whitespace-nowrap text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent",
-              size === "md" ? "min-h-9 text-sm" : "min-h-8 text-[13px]",
+              "shrink-0 rounded-pill whitespace-nowrap text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              size === "md" ? "min-h-9 px-2.5 text-[13px] sm:px-4 sm:text-sm" : "min-h-8 px-3 text-[13px]",
               active ? "bg-canvas font-semibold" : "font-medium hover:bg-canvas/60"
             )}
           >

@@ -52,7 +52,7 @@ export function PageHeader({
         ) : null}
         {subtitle}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-3">{actions}</div> : null}
+      {actions ? <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">{actions}</div> : null}
     </div>
   );
 }

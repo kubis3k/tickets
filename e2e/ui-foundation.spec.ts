@@ -159,7 +159,9 @@ test.describe("komponenty akcí (/_dev/ui)", () => {
     await page.goto("/_dev/ui");
     await expect(page.locator('[data-slot="event-bento-card"]')).toHaveCount(5);
     await expect(page.getByRole("button", { name: cs.storefront.events.next })).toBeVisible();
-    await expect(page.getByText(cs.storefront.events.soldOut)).toBeVisible();
+    await expect(
+      page.locator("section[data-slot=\"event-carousel\"]").getByText(cs.storefront.events.soldOut),
+    ).toBeVisible();
     const filter = page.getByRole("group", { name: cs.storefront.events.filterLabel });
     for (const b of await filter.getByRole("button").all()) {
       await expect(b).toHaveAttribute("aria-disabled", "true");
