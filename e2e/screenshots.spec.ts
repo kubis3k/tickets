@@ -28,6 +28,7 @@ const shots: Shot[] = [
   { name: "login-error", path: "/login?error=expired", mode: "full" },
   { name: "ucet-login", path: "/ucet/prihlaseni", mode: "full" },
   { name: "ucet-register", path: "/ucet/registrace", mode: "full" },
+  { name: "ucet-forgot", path: "/ucet/zapomenute-heslo", mode: "full" },
   { name: "admin", path: "/_dev/ui/admin", mode: "viewport" },
   { name: "terms", path: "/obchodni-podminky", mode: "viewport" },
   { name: "scan", path: "/_dev/ui/scan", mode: "full" },

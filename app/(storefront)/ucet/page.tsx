@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Ticket } from "lucide-react";
-import { CustomerDeleteForm } from "@/components/customer/forms";
+import { CustomerDeleteSection } from "@/components/customer/forms";
 import { PageContainer } from "@/components/storefront/page-container";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -58,7 +58,7 @@ export default async function CustomerAccountPage({
           </CardContent>
         </Card>
 
-        <section aria-labelledby="tickets-title" className="space-y-3">
+        <section id="vstupenky" aria-labelledby="tickets-title" className="scroll-mt-20 space-y-3">
           <h2 id="tickets-title" className="font-display text-2xl text-ink">
             {t.overview.ticketsTitle}
           </h2>
@@ -69,14 +69,7 @@ export default async function CustomerAccountPage({
           />
         </section>
 
-        <details className="rounded-card bg-paper p-4 shadow-card">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-danger">
-            {t.overview.deleteTitle}
-          </summary>
-          <div className="pt-2">
-            <CustomerDeleteForm email={customer.email} />
-          </div>
-        </details>
+        <CustomerDeleteSection email={customer.email} />
       </div>
     </PageContainer>
   );

@@ -94,7 +94,7 @@ export function AccountMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="min-h-11">
-          <Link href={CUSTOMER_HOME}>
+          <Link href={`${CUSTOMER_HOME}#vstupenky`}>
             <Ticket aria-hidden="true" />
             {t.menuTickets}
           </Link>

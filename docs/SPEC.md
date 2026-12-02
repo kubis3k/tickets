@@ -18,7 +18,7 @@
 6. Marketing: Meta Pixel + CAPI (deduplikace), UTM atribuce, e-maily k opuštěnému košíku, **promotérské odkazy a kódy s výpočtem odměn**
 7. Admin: organizace, uživatelé, role, přehled prodejů, export
 
-8. **Zákaznický účet volitelně**: nákup dál bez registrace (stačí e-mail). Zákazník si může založit účet sám (`/ucet/registrace`: jméno, e-mail, heslo 10–72 znaků, souhlas s VOP a zásadami), e-mail potvrdí odkazem. Přihlášení e-mailem a heslem (`/ucet/prihlaseni`), zapomenuté heslo = odkaz pro obnovu. Magic link pro zákazníky není. Účet je nabídnutý po nákupu a dostupný v hlavičce („Přihlásit" / „Účet"). Objednávky se k účtu připojí podle ověřeného e-mailu, i ty starší (fáze 3). Člen týmu smí mít zákaznický účet se stejnou identitou; zákaznický účet nedává admin přístup a týmový účet nedává zákaznická data.
+8. **Zákaznický účet volitelně**: nákup dál bez registrace (stačí e-mail). Zákazník si může založit účet sám (`/ucet/registrace`: jméno, e-mail, souhlas s VOP a zásadami, **bez hesla**), e-mail potvrdí odkazem a teprve potom si vytvoří heslo (10–72 znaků) na `/ucet/nove-heslo` — heslo se nikdy nenastaví před prokázáním schránky (ochrana proti předregistraci cizího e-mailu). Přihlášení e-mailem a heslem (`/ucet/prihlaseni`), zapomenuté heslo = odkaz pro obnovu. Magic link pro zákazníky není. Účet je nabídnutý po nákupu a dostupný v hlavičce („Přihlásit" / „Účet"). Objednávky se k účtu připojí podle ověřeného e-mailu, i ty starší (fáze 3). Člen týmu smí mít zákaznický účet se stejnou identitou; zákaznický účet nedává admin přístup a týmový účet nedává zákaznická data.
 9. **Nastavení per akce** (každé zvlášť zapnout/vypnout):
    - jméno na každé vstupence (povinné při nákupu)
    - potvrzení 18+ v košíku (checkbox, uloží se k objednávce)

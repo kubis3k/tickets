@@ -91,12 +91,20 @@
 - [2026-12-02] [ACC] Throttle (`auth_throttle`, atomický upsert, klíč = sha256) zavedený hned, ne až v F7 — veřejná registrace a odesílání e-mailů potřebují ochranu od prvního dne
 - [2026-12-02] [ACC] guard-first MAX_PUBLIC 6 → 10 (registrace, přihlášení, zapomenuté heslo, zákaznické verify) — veřejné akce před identitou; plán schválen uživatelem 2026-12-02
 
+- [2026-12-02] [ACC] Registrace bez hesla: účet vzniká s náhodným heslem (32 B), heslo si zákazník vytvoří až po potvrzení e-mailu; opakovaná registrace nepotvrzeného účtu heslo nemění; přijetí pozvánky přepíše heslo nepotvrzeného účtu a potvrdí e-mail — security audit P1 (převzetí účtu předregistrací cizího e-mailu)
+- [2026-12-02] [ACC] Registrace a obnova hesla odpovídají hned, práce běží v `after()` — časová enumerace účtů
+- [2026-12-02] [ACC] Nepotvrzený účet starší 7 dní bez `users` i `customers` se smaže při další registraci / obnově na stejný e-mail — zásady OÚ; plošný úklid až cron [F7]
+- [2026-12-02] [ACC] Po změně hesla se odhlásí ostatní session; recovery e-mail člena týmu upozorní, že heslo je společné s administrací — jedna identita pro tým i zákazníka
+- [2026-12-02] [ACC] Přihlašovací e-mail zákazníka má `autocomplete="username"`, nové heslo `new-password` — správci hesel
+- [2026-12-02] [ACC] Obrazovky účtu drží arbitrární hodnoty z předlohy /login (`rounded-[20px]`, `text-[32px]`, `text-[13px]`) — tokeny pro ně v DESIGN/globals neexistují; zavedení tokenů a úprava /login je mimo rozsah
+
 # Odloženo
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
 - [F5] šifrované uložení CAPI tokenu per org — mimo F0
 - [F7] rate limit na týmový login, magic link a přijetí pozvánky — SPEC řadí ochrany do F7 (zákaznické akce mají throttle od ACC)
 - [F7] mazání nepotvrzených zákaznických účtů starších 7 dní (cron)
 - [F3] změna e-mailu a hesla z profilu zákazníka
+- [F3] export dat zákazníka (právo na přenositelnost, legal checklist)
 - [F3] připojení objednávek k zákaznickému účtu podle ověřeného e-mailu, marketingový souhlas
 - [po v1] virtuální fronta, sedadla, přeprodej (velké akce), EN jazyk
 - [nyní ne] box office, refund self-service

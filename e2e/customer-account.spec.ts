@@ -15,6 +15,21 @@ test.beforeAll(({}, info) => {
 const t = cs.customer;
 
 test.describe("zákaznický účet bez DB", () => {
+  test("chyba registrace zachová vyplněná pole a označí neplatné", async ({ page }) => {
+    await page.goto("/ucet/registrace");
+    await page.getByLabel(t.name).fill("Jan");
+    await page.getByLabel(t.email).fill("jan@example.com");
+    // souhlas obejde HTML validaci jen přes odebrání required → server vrátí chybu
+    await page.locator("#r-terms").evaluate((el) => el.removeAttribute("required"));
+    await page.getByRole("button", { name: t.register }).click();
+    const alert = page.locator("main").getByRole("alert");
+    await expect(alert).toHaveText(t.errors.invalidRegister);
+    await expect(alert).toBeFocused();
+    await expect(page.getByLabel(t.name)).toHaveValue("Jan");
+    await expect(page.getByLabel(t.email)).toHaveValue("jan@example.com");
+    await expect(page.locator("#r-terms")).toHaveAttribute("aria-invalid", "true");
+  });
+
   test("přihlášení a registrace se vykreslí", async ({ page }) => {
     expect((await page.goto("/ucet/prihlaseni"))?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1, name: t.loginTitle })).toBeVisible();
@@ -88,7 +103,7 @@ test.describe("zákaznický účet s testovací Supabase", () => {
     await page.goto("/ucet/registrace");
     await page.getByLabel(t.name).fill("E2E Zákazník");
     await page.getByLabel(t.email).fill(email);
-    await page.getByLabel(t.password).fill(password);
+    await expect(page.getByLabel(t.password)).toHaveCount(0); // heslo až po potvrzení e-mailu
     await page.locator("#r-terms").check();
     await page.getByRole("button", { name: t.register }).click();
     await expect(page.getByTestId("check-email")).toBeVisible();
@@ -98,7 +113,12 @@ test.describe("zákaznický účet s testovací Supabase", () => {
     const confirm = await waitForOutboxMessageWhere(email, (m) => m.text.includes("type=signup"));
     await page.goto(extractCustomerLinkPath(confirm));
     await page.getByRole("button", { name: t.confirmButton }).click();
-    await page.waitForURL(/\/ucet$/);
+    await page.waitForURL(/\/ucet\/nove-heslo\?prvni=1$/);
+    await expect(page.getByRole("heading", { level: 1, name: t.firstPasswordTitle })).toBeVisible();
+    await page.locator("#n-password").fill(password);
+    await page.locator("#n-password-confirm").fill(password);
+    await page.getByRole("button", { name: t.savePassword }).click();
+    await page.waitForURL(/\/ucet\?heslo=ulozeno$/);
     await expect(page.getByTestId("customer-email")).toHaveText(email);
 
     // zákazník do administrace nepatří

@@ -96,7 +96,7 @@
 
 ## 9. Zákaznický účet
 
-9.1 Nákup je možný bez registrace. Zákazník si může zřídit účet, ve kterém vidí své objednávky a vstupenky. Při registraci uvede jméno, e-mail a heslo a vysloví souhlas s těmito podmínkami a se zásadami zpracování osobních údajů. Účet je zřízen potvrzením odkazu zaslaného na uvedený e-mail. K přihlášení slouží e-mail a heslo; zapomenuté heslo lze obnovit odkazem zaslaným na e-mail. **[NÁVRH – OVĚŘÍ PRÁVNÍK]**
+9.1 Nákup je možný bez registrace. Zákazník si může zřídit účet, ve kterém vidí své objednávky a vstupenky. Při registraci uvede jméno a e-mail a vysloví souhlas s těmito podmínkami a se zásadami zpracování osobních údajů. Účet je zřízen potvrzením odkazu zaslaného na uvedený e-mail, po kterém si zákazník zvolí heslo. K přihlášení slouží e-mail a heslo; zapomenuté heslo lze obnovit odkazem zaslaným na e-mail. **[NÁVRH – OVĚŘÍ PRÁVNÍK]**
 
 9.2 Zákazník je povinen chránit své heslo před zneužitím a nesdělovat je třetím osobám. O podezření na zneužití účtu informuje provozovatele bez zbytečného odkladu. Provozovatel nikdy nežádá sdělení hesla. **[NÁVRH – OVĚŘÍ PRÁVNÍK]**
 

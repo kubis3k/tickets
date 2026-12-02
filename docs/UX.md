@@ -29,10 +29,10 @@ Storefront musí fungovat v in-app prohlížeči IG (žádné popupy pro platbu)
 | `/objednavka/{id}` | Potvrzení a vstupenky | stav platby, QR, Wallet, PDF, doklad, převod, nabídka účtu; přístup podepsaným odkazem | 2–3 |
 | `/ucet` | Účet zákazníka | jméno, e-mail, vstupenky (prázdný stav „Vstupenky budou tady"), odhlášení, smazání účtu (potvrzení napsáním e-mailu); bez session → `/ucet/prihlaseni` | ACC (vstupenky 3) |
 | `/ucet/prihlaseni` | Přihlášení zákazníka | e-mail + heslo, odkazy Zapomenuté heslo a „Ještě nemáš účet? Zaregistruj se"; chyba vždy obecná | ACC |
-| `/ucet/registrace` | Registrace | jméno, e-mail, heslo 10–72 znaků, souhlas s VOP a zásadami (bez marketingového souhlasu) → „Zkontroluj e-mail" | ACC |
+| `/ucet/registrace` | Registrace | jméno, e-mail, souhlas s VOP a zásadami (bez hesla, bez marketingového souhlasu) → „Zkontroluj e-mail" | ACC |
 | `/ucet/zapomenute-heslo` | Obnova hesla | e-mail → vždy „Zkontroluj e-mail" | ACC |
-| `/ucet/potvrzeni` | Potvrzení odkazu z e-mailu | mezikrok s tlačítkem (POST na `/ucet/potvrzeni/verify`), registrace → `/ucet`, obnova → `/ucet/nove-heslo` | ACC |
-| `/ucet/nove-heslo` | Nové heslo | po odkazu pro obnovu, jen přihlášený zákazník | ACC |
+| `/ucet/potvrzeni` | Potvrzení odkazu z e-mailu | mezikrok s tlačítkem (POST na `/ucet/potvrzeni/verify`), obecné upozornění + varování, je-li přihlášen jiný účet; registrace → `/ucet/nove-heslo?prvni=1` („vytvoř si heslo"), obnova → `/ucet/nove-heslo` | ACC |
+| `/ucet/nove-heslo` | Vytvoření / nové heslo | po potvrzení registrace (vytvoření hesla) nebo po odkazu pro obnovu; jen přihlášený zákazník; ostatní session se odhlásí | ACC |
 | `/moje-vstupenky` | — | přesměrování na `/ucet` | ACC |
 | `/vstupenka/prevzit/{token}` | Převzetí převodu | nový držitel potvrdí jméno, dostane QR | 3 |
 | `/obchodni-podminky`, `/ochrana-udaju`, `/cookies`, `/kontakt` | Právní | text z `docs/legal/` s verzí | 2 |
@@ -79,7 +79,7 @@ Instalovatelná PWA, Wake Lock, tmavé pozadí.
 
 ## Flow: zákaznický účet
 1. Registrace `/ucet/registrace` → vždy obrazovka „Zkontroluj e-mail" (neprozradí, zda účet existuje). Nový nebo nepotvrzený e-mail dostane potvrzovací odkaz, potvrzený existující e-mail (zákazník i člen týmu) e-mail „Účet už existuje → přihlásit / obnovit heslo".
-2. Odkaz z e-mailu → `/ucet/potvrzeni` (tlačítko „Potvrdit") → `/ucet`.
+2. Odkaz z e-mailu → `/ucet/potvrzeni` (tlačítko „Potvrdit") → `/ucet/nove-heslo?prvni=1` „vytvoř si heslo" → `/ucet`. Do té doby má účet náhodné heslo, které nikdo nezná.
 3. Přihlášení `/ucet/prihlaseni`; nesprávné údaje i nepotvrzený e-mail = jedna obecná věta.
 4. Zapomenuté heslo → vždy „Zkontroluj e-mail" → odkaz → `/ucet/potvrzeni` → `/ucet/nove-heslo` → `/ucet`.
 5. Smazání účtu v `/ucet`: zákazníkovi se smaže přihlašovací účet; člen týmu jen odpojí zákaznický profil, týmový účet zůstane.

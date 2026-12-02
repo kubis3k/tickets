@@ -4,6 +4,7 @@ import { CustomerAuthShell } from "@/components/customer/auth-shell";
 import { Button } from "@/components/ui/button";
 import { brand } from "@/lib/config/brand";
 import { CUSTOMER_LOGIN } from "@/lib/customers/paths";
+import { getSessionEmail } from "@/lib/customers/service";
 import { cs } from "@/lib/i18n/cs";
 import { customerVerifySchema } from "@/lib/validation/customer-auth";
 
@@ -20,7 +21,11 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 /** Mezikrok odkazu z e-mailu: GET nic nespotřebuje (skenery odkazů), potvrzení až POSTem. */
-export default async function CustomerConfirmPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function CustomerConfirmPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   const params = await searchParams;
   const parsed = customerVerifySchema.safeParse({
     token_hash: first(params.token_hash),
@@ -29,9 +34,21 @@ export default async function CustomerConfirmPage({ searchParams }: { searchPara
   });
   if (!parsed.success) redirect(`${CUSTOMER_LOGIN}?error=expired`);
 
+  // E-mail z odkazu bez ověření tokenu neznáme: upozornění je obecné. Varování ukazuje jen
+  // e-mail vlastní aktuální session (nic cizího se neprozradí).
+  const sessionEmail = await getSessionEmail();
   const t = cs.customer;
   return (
     <CustomerAuthShell title={t.confirmTitle}>
+      <p className="text-sm text-ink">{t.confirmNotice}</p>
+      {sessionEmail ? (
+        <p
+          role="alert"
+          className="rounded-control bg-warn-bg p-4 text-sm font-semibold break-words text-warn-fg"
+        >
+          {t.confirmOtherSession(sessionEmail)}
+        </p>
+      ) : null}
       <p className="text-sm text-muted">
         {parsed.data.type === "recovery" ? t.confirmRecoveryText : t.confirmSignupText}
       </p>

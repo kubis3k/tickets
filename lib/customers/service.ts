@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { clientIp } from "@/lib/auth/throttle";
 import { getAuthRepo } from "@/lib/auth/repo";
-import { getCustomerSession } from "@/lib/auth/session";
+import { getAuthSession, getCustomerSession } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/auth/supabase-admin";
 import { createSupabaseServerClient } from "@/lib/auth/supabase-server";
 import type { CustomerUser } from "@/lib/auth/types";
@@ -30,6 +30,11 @@ export function getCustomerAuthService(): CustomerAuthService {
 /** IP klienta pro throttle (nikdy se neloguje ani neukládá čitelně). */
 export async function requestIp(): Promise<string> {
   return clientIp(await headers());
+}
+
+/** E-mail jakékoli aktuální session (jen pro varování na potvrzovací stránce), jinak null. */
+export async function getSessionEmail(): Promise<string | null> {
+  return (await getAuthSession())?.email ?? null;
 }
 
 /**

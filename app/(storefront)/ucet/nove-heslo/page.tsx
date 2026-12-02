@@ -7,11 +7,22 @@ import { cs } from "@/lib/i18n/cs";
 
 export const metadata: Metadata = { title: `${cs.customer.newPasswordTitle} | ${brand.name}` };
 
-export default async function CustomerNewPasswordPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function CustomerNewPasswordPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   await requireCustomer();
+  // `prvni=1` (po potvrzení registrace) mění jen texty; o stavu účtu nic neříká.
+  const first = (await searchParams).prvni === "1";
   const t = cs.customer;
   return (
-    <CustomerAuthShell title={t.newPasswordTitle} subtitle={t.newPasswordSubtitle}>
+    <CustomerAuthShell
+      title={first ? t.firstPasswordTitle : t.newPasswordTitle}
+      subtitle={first ? t.firstPasswordSubtitle : t.newPasswordSubtitle}
+    >
       <CustomerNewPasswordForm />
     </CustomerAuthShell>
   );
