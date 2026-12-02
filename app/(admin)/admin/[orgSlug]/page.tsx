@@ -10,7 +10,7 @@ export default async function OrgDashboardPage({
   return (
     <main className="space-y-2">
       <h1 className="text-2xl font-semibold">{cs.orgAdmin.dashboardTitle(org.name)}</h1>
-      <p className="text-muted-foreground">{cs.orgAdmin.dashboardPlaceholder}</p>
+      <p className="text-muted">{cs.orgAdmin.dashboardPlaceholder}</p>
     </main>
   );
 }

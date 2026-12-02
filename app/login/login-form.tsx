@@ -44,7 +44,7 @@ export function LoginForm({ next }: { next: string }) {
 
       <form action={mlAction} className="space-y-4 border-t pt-6">
         <input type="hidden" name="next" value={next} />
-        <p className="text-muted-foreground text-sm">{cs.auth.magicLinkHint}</p>
+        <p className="text-muted text-sm">{cs.auth.magicLinkHint}</p>
         <div className="space-y-2">
           <Label htmlFor="ml-email">{cs.auth.email}</Label>
           <Input id="ml-email" name="email" type="email" autoComplete="email" required />

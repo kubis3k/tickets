@@ -14,7 +14,7 @@ export default async function AdminHome() {
   return (
     <main className="mx-auto max-w-2xl p-8">
       <h1 className="text-2xl font-semibold">{cs.admin.noOrganizationTitle}</h1>
-      <p className="text-muted-foreground mt-2">{cs.admin.noOrganizationText}</p>
+      <p className="text-muted mt-2">{cs.admin.noOrganizationText}</p>
     </main>
   );
 }

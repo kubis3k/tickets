@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
     <main className="mx-auto flex min-h-screen max-w-md items-center p-6">
       <Card className="w-full">
         <CardHeader>
-          <p className="text-muted-foreground text-sm">{brand.name}</p>
+          <p className="text-muted text-sm">{brand.name}</p>
           <CardTitle className="text-2xl">{cs.auth.loginTitle}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">

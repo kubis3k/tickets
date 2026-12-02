@@ -70,7 +70,7 @@ export default async function OrgMembersPage({
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t.sectionInvitations}</h2>
         {invitations.length === 0 ? (
-          <p className="text-muted-foreground">{t.noInvitations}</p>
+          <p className="text-muted">{t.noInvitations}</p>
         ) : (
           <Table>
             <TableHeader>

@@ -33,7 +33,7 @@ export default async function OrgAdminLayout({
               <li key={m.id}>
                 <Link
                   href={`/admin/${m.slug}`}
-                  className="hover:bg-accent block rounded px-2 py-1"
+                  className="hover:bg-accent-soft block rounded px-2 py-1"
                   aria-current={m.slug === org.slug ? "true" : undefined}
                 >
                   {m.name}
@@ -42,7 +42,7 @@ export default async function OrgAdminLayout({
             ))}
             {role === "platform_admin" ? (
               <li>
-                <Link href="/admin/platform" className="hover:bg-accent block rounded px-2 py-1">
+                <Link href="/admin/platform" className="hover:bg-accent-soft block rounded px-2 py-1">
                   {t.platformLink}
                 </Link>
               </li>

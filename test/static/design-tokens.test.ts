@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/lib/design/contrast";
 
@@ -97,10 +97,44 @@ describe("design tokeny (app/globals.css)", () => {
     ["paper", "ink"],
     ["ink", "lime"],
     ["danger", "paper"],
+    ["muted-2", "canvas"],
     ["lime", "ink"],
   ];
 
   it.each(pairs)("kontrast %s na %s je alespoň 4,5 : 1", (fg, bg) => {
     expect(contrastRatio(hex(fg), hex(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+const exts = new Set([".ts", ".tsx"]);
+function walk(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else if ([...exts].some((e) => name.endsWith(e)) && !name.endsWith(".test.ts")) out.push(full);
+  }
+  return out;
+}
+
+describe("zákaz shadcn šedých rolí a Tailwind šedí v app/ a components/", () => {
+  const forbidden: ReadonlyArray<readonly [string, RegExp]> = [
+    ["text-muted-foreground", /muted-foreground/],
+    ["bg-muted (shadcn)", /\bbg-muted(?![-\w])/],
+    ["accent-foreground", /accent-foreground/],
+    ["bg-gray/zinc/neutral/slate/stone", /\b(?:bg|text|border|ring|divide|from|to|via)-(?:gray|zinc|neutral|slate|stone)-\d/],
+    ["dark: varianta (tmavý režim až po v1)", /\bdark:/],
+  ];
+  const files = ["app", "components"]
+    .filter((d) => existsSync(join(root, d)))
+    .flatMap((d) => walk(join(root, d)));
+
+  it("najde zdrojové soubory", () => {
+    expect(files.length).toBeGreaterThan(10);
+  });
+
+  it.each(forbidden)("%s se nepoužívá", (_label, re) => {
+    const offenders = files
+      .filter((f) => re.test(readFileSync(f, "utf8")))
+      .map((f) => relative(root, f).split(sep).join("/"));
+    expect(offenders).toEqual([]);
   });
 });

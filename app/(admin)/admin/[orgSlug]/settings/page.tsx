@@ -45,11 +45,11 @@ export default async function OrgSettingsPage({
       />
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t.sectionManaged}</h2>
-        <p className="text-muted-foreground text-sm">{t.managedHint}</p>
+        <p className="text-muted text-sm">{t.managedHint}</p>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
           {managed.map(([label, value]) => (
             <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
+              <dt className="text-muted">{label}</dt>
               <dd>{value}</dd>
             </div>
           ))}

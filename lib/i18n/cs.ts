@@ -2,6 +2,16 @@ export const cs = {
   common: {
     appDescription: "Prodej vstupenek, check-in a vyúčtování pro pořadatele.",
   },
+  ui: {
+    close: "Zavřít",
+    eventStatus: {
+      draft: "Koncept",
+      on_sale: "V prodeji",
+      sold_out: "Vyprodáno",
+      past: "Proběhlo",
+      cancelled: "Zrušeno",
+    },
+  },
   storefront: {
     tagline: "Prodej vstupenek připravujeme.",
   },

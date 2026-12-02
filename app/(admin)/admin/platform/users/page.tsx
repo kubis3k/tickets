@@ -23,7 +23,7 @@ export default async function PlatformUsersPage() {
     <main className="space-y-4">
       <h1 className="text-2xl font-semibold">{t.usersTitle}</h1>
       {users.length === 0 ? (
-        <p className="text-muted-foreground">{t.noUsers}</p>
+        <p className="text-muted">{t.noUsers}</p>
       ) : (
         <Table>
           <TableHeader>
@@ -38,14 +38,14 @@ export default async function PlatformUsersPage() {
                 <TableCell>
                   {u.email}
                   {u.isPlatformAdmin ? (
-                    <span className="bg-muted ml-2 rounded px-1.5 py-0.5 text-xs">
+                    <span className="bg-canvas ml-2 rounded px-1.5 py-0.5 text-xs">
                       {t.platformAdminBadge}
                     </span>
                   ) : null}
                 </TableCell>
                 <TableCell>
                   {u.memberships.length === 0 ? (
-                    <span className="text-muted-foreground">{t.noMemberships}</span>
+                    <span className="text-muted">{t.noMemberships}</span>
                   ) : (
                     <ul className="space-y-2">
                       {u.memberships.map((m) => (

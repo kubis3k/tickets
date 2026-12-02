@@ -46,7 +46,7 @@ export function OrgForm({ mode, initial, action }: Props) {
         aria-describedby={errors[name] ? `org-${name}-error` : undefined}
       />
       {hints[name] && !errors[name] ? (
-        <p className="text-muted-foreground text-xs">{hints[name]}</p>
+        <p className="text-muted text-xs">{hints[name]}</p>
       ) : null}
       {errors[name] ? (
         <p id={`org-${name}-error`} role="alert" className="text-destructive text-xs">
