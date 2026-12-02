@@ -60,6 +60,14 @@
 - [2026-11-27] [prep] Značka: **Livedrop** (samostatná, ne pod 3Lwave). Doména livedrop.cz (při ověření volná), ostatní TLD obsazené. Ochrannou známku ověří advokát. Do registrace domény běží na tickets.3lwave.cz
 - [2026-11-27] [prep] Vizuál: světlý, čistý; akcent ultramarín #3D3DFF (návrh, potvrdí se na mockupu); oranžová vyloučena kvůli záměně s Eventlookem
 - [2026-12-02] [prep] Vzhled v2: světlý základ, Barlow Condensed (velká písmena) na nadpisy, Inter na UI, ultramarín #3D3DFF + limetka #C6F432, tmavá nákupní lišta, plakát 4:5, line-up s fotkami. Detail v docs/DESIGN.md
+- [2026-12-02] [UI] Přihlášení zákazníků (`/moje-vstupenky`) bude oddělené od přihlášení týmu; callback nesmí odhlašovat zákazníka bez řádku v `users`. Implementace ve fázi 3 — zákaznický účet má jiné pravidlo než admin
+- [2026-12-02] [UI] Katalog na homepage: jen zveřejněné akce v prodeji a „Brzy v prodeji" (zveřejněné bez aktivní vlny) — koncepty a proběhlé akce nepatří do katalogu
+- [2026-12-02] [UI] Profil pořadatele `/{org}` je ve v1 (fáze 2) — UX mapa
+- [2026-12-02] [UI] Připomínka den před akcí = transakční e-mail, fáze 3 (doplněno do SPEC §1 v1) — není to marketing, nepotřebuje souhlas
+- [2026-12-02] [UI] Owner a staff smí otevřít scanner i bez role door — pomáhají u vstupu
+- [2026-12-02] [UI] Tmavý režim adminu až po v1 — rozsah
+- [2026-12-02] [UI] Pokladna = `/checkout/{reservationId}` (ne `/checkout` bez parametru), objednávka `/objednavka/{id}` (SPEC §10 upraveno) — pokladna patří ke konkrétní rezervaci, české cesty na storefrontu
+- [2026-12-02] [UI] Struktura obrazovek a flow v `docs/UX.md`, vzhled v `docs/DESIGN.md` — zadání PHASE_UI
 
 # Odloženo
 - [F3] serverové zakládání zákaznických auth účtů — signups jsou vypnuté

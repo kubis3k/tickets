@@ -72,4 +72,5 @@ Lucide (stroke 2), barva `ink` nebo `accent`. Žádné emoji v UI.
 - Prázdné stavy a chyby česky, krátce, s jedním dalším krokem.
 - Admin: stejné tokeny, světlý, data v Inter, velká čísla v display.
 - Tmavý režim: jen admin (po v1), storefront je vždy světlý.
+- Scanner (`/scan`) má tmavé pozadí (`ink`) kvůli tmě v klubu. Je to jediná tmavá obrazovka; jinde je tmavá jen nákupní lišta.
 - Přístupnost: WCAG 2.1 AA, viz `docs/legal/00_PRAVNI_RAMEC.md` §7.
