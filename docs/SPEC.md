@@ -1,7 +1,6 @@
-# GlobaalTicket v2 — specifikace
+# Livedrop — specifikace
 
-> Pracovní název. Finální značka se vybere před spuštěním. Název, logo a doména se nastavují v jednom configu, nikde nejsou natvrdo v kódu.
-> Doména: `tickets.3lwave.cz`
+> **Značka: Livedrop**, doména `livedrop.cz` (produkce běží). Název, logo a doména se nastavují v jednom configu (`lib/config/brand.ts`), nikde nejsou natvrdo v kódu.
 
 ## 1. Rozsah
 
@@ -12,11 +11,11 @@
 
 ### v1 (MVP)
 1. Akce, kategorie vstupenek, cenové vlny, promo kódy
-2. Checkout přes Stripe Connect, rezervace kapacity s TTL
-3. E-mail s QR vstupenkami (PDF + Apple/Google Wallet později)
+2. Checkout **přímo na stránce** (Stripe Payment Element, Apple Pay, Google Pay), rezervace kapacity 10 min
+3. Vstupenky: PDF v e-mailu + stránka objednávky s QR + **Apple Wallet a Google Wallet**
 4. Automatický daňový doklad ke každé objednávce
 5. Check-in přes PWA scanner s offline režimem
-6. Marketing: Meta Pixel + CAPI (deduplikace), UTM atribuce, e-maily k opuštěnému košíku
+6. Marketing: Meta Pixel + CAPI (deduplikace), UTM atribuce, e-maily k opuštěnému košíku, **promotérské odkazy a kódy s výpočtem odměn**
 7. Admin: organizace, uživatelé, role, přehled prodejů, export
 
 8. **Zákaznický účet volitelně**: nákup bez registrace (stačí e-mail), účet je nabídnutý po nákupu nebo dostupný přes „Moje vstupenky". Přihlášení magic linkem. Objednávky se k účtu připojí podle ověřeného e-mailu, i ty starší.
@@ -27,7 +26,9 @@
 10. Jazyk: jen čeština, ale texty v `lib/i18n` kvůli pozdější EN
 
 ### Mimo v1
-Box office (prodej na místě), virtuální fronta, sedadla/mapa sálu, refund self-service, Wallet passy, napojení na BilanxFlow.
+- **Po v1, pro velké akce:** virtuální fronta při spuštění prodeje, sedadla/mapa sálu, bezpečný přeprodej vstupenek
+- **Teď ne:** box office, refund self-service
+- **Ne:** napojení na BilanxFlow (projekt bude mít vlastní s.r.o. a účetní; stačí exporty pro účetní)
 
 ---
 
@@ -52,7 +53,8 @@ Box office (prodej na místě), virtuální fronta, sedadla/mapa sálu, refund s
 
 - Každá organizace (i 3Lwave/GEP sám) = **connected account** (Express). Onboarding přes Stripe Account Link z adminu.
 - **Direct charges** na účet partnera. Obchodníkem (merchant of record) je partner, poplatky Stripe jdou za ním.
-- Platformní poplatek = `application_fee_amount` a strhává se automaticky. Výchozí je **% z ceny vstupenky po slevě** (vzor: Eventlook 5 %). Nastavuje se per organizace, lze přepsat per akce.
+- Platformní poplatek = `application_fee_amount` a strhává se automaticky. **% z ceny vstupenky po slevě, výchozí 10 %**, individuálně níž. Nastavuje se per organizace, lze přepsat per akce.
+- Provozovatel platformy (Stripe platform account, provizní faktury, obchodní podmínky) = **nová s.r.o. pro tento projekt** (název TBD). Do jejího založení běží vše v test mode.
 - Zákazník platí jen cenu vstupenky, poplatek nese pořadatel.
 - **Výplata až po akci:** connected accounts mají `payouts.schedule.interval = manual`. Peníze leží na Stripe účtu partnera (ne na účtu GEP). Platforma spustí payout automaticky X dní po konci akce (výchozí 2 pracovní dny). Pokud se akce zruší, refundy jdou z nevyplaceného zůstatku.
 - Refund: admin/pořadatel z adminu, `refund_application_fee` konfigurovatelné.
@@ -163,7 +165,7 @@ audit_log            actor, action, entity, entity_id, diff, at
 - **UTM + fbclid/gclid** se uloží při prvním vstupu (cookie na 30 dní, model first-touch + last-touch) a přenesou se na objednávku.
 - **Meta Pixel** na frontendu: `ViewContent`, `InitiateCheckout`, `Purchase`.
 - **Meta CAPI** ze serveru se stejným `event_id` kvůli deduplikaci. Posílá hashovaný e-mail, `fbp`, `fbc`, IP a UA. Pixel ID a CAPI token se nastavují **per organizace**.
-- Consent banner (cookies). Bez souhlasu se Pixel nenačte, CAPI jen v rámci oprávněného zájmu dle nastavení (ověří se právně).
+- Cookie lišta podle `docs/legal/05_COOKIES.md`. Pixel **i CAPI jen se souhlasem** s marketingovými cookies (stav souhlasu se ukládá k objednávce).
 - **Opuštěný košík:** když zákazník zadá e-mail a nezaplatí do 1 h, odejde e-mail s odkazem na obnovení. Druhý e-mail po 24 h, jen pokud je akce dostupná a zákazník dal marketingový souhlas.
 - Admin report: prodeje podle `utm_source/campaign`, konverzní funnel.
 
@@ -200,11 +202,21 @@ Vynucuje se na serveru (a navíc Supabase RLS jako pojistka).
 | 2 | Storefront + rezervace + checkout + webhooky | Testovací nákup projde, kapacita sedí pod zátěží |
 | 3 | Vstupenky (QR, PDF, e-mail) + daňové doklady | Zákazník dostane e-mail s lístky a dokladem |
 | 4 | Scanner PWA (online + offline) | Odbavení 500 lístků offline a sync bez chyb |
-| 5 | Tracking (Pixel, CAPI, UTM, opuštěný košík) | Eventy v Meta Events Manager s deduplikací |
+| 5 | Tracking (Pixel, CAPI, UTM, opuštěný košík) + **promotérský program** (`docs/features/PROMOTERI.md`) | Eventy v Meta Events Manager s deduplikací |
 | 6 | Reporty, exporty, vyúčtování akce + faktura za provizi, automatický payout po akci, audit log | Vyúčtování sedí na haléř s objednávkami |
 | 7 | Hardening: zátěžový test, rate limiting, monitoring (Sentry), zálohy | k6 test projde |
 
 ---
+
+## 11a. Specifikace funkcí
+
+- `docs/features/ADMIN_PORADATEL.md`: administrace pořadatele (navigace, události, statistiky, porovnání, marketing, zákazníci, vyúčtování)
+- `docs/features/PROMOTERI.md`: promotérský program a portál promotéra
+- `docs/DESIGN.md`: design systém (barvy, písma, komponenty). **Závazný pro veškeré UI od fáze 0.**
+
+## 11b. Právní požadavky
+
+Právní dokumenty jsou v `docs/legal/`. **Checklist v `docs/legal/00_PRAVNI_RAMEC.md` §7 je závazný** a každá fáze implementuje body, které se jí týkají (checkout → fáze 2, e-maily a doklady → fáze 3, cookies a CAPI → fáze 5, export a mazání dat → fáze 6). Texty VOP a zásad se zobrazují z markdownu ve `docs/legal/` s verzí.
 
 ## 12. Workflow vývoje
 
@@ -217,7 +229,7 @@ Vynucuje se na serveru (a navíc Supabase RLS jako pojistka).
 
 ## 13. Otevřené otázky
 
-- [ ] Finální název a doména
-- [ ] Výše platformního poplatku
-- [ ] Právní kontrola: obchodní podmínky, GDPR, cookie consent pro CAPI
+- [x] Finální název a doména (Livedrop, livedrop.cz)
+- [x] Výše platformního poplatku (výchozí 10 %, tarify ve smlouvách)
+- [ ] Právní revize dokumentů v `docs/legal/` (návrhy hotové, čeká se na advokáta)
 - [ ] Refund policy (kdo rozhoduje, lhůty)
