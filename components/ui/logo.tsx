@@ -27,7 +27,8 @@ export function Logo({ size = "md", onDark = false, className }: LogoProps) {
         <path
           d="M14 7.5v12M9 14.5l5 5 5-5"
           fill="none"
-          stroke="#FFFFFF"
+          stroke="currentColor"
+          className="text-paper"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
