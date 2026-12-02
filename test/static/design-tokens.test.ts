@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "@/lib/design/contrast";
+import { contrastRatio, hexToRgb } from "@/lib/design/contrast";
 
 const root = process.cwd();
 const css = readFileSync(join(root, "app", "globals.css"), "utf8");
@@ -31,6 +31,10 @@ const TOKENS = [
   "hero-via",
   "hero-to",
   "poster-from",
+  "kpi-tint-1",
+  "kpi-tint-2",
+  "kpi-tint-3",
+  "kpi-tint-4",
 ] as const;
 
 function rootBlock(): string {
@@ -127,7 +131,34 @@ describe("design tokeny (app/globals.css)", () => {
     ["paper", "hero-via"],
     ["paper", "hero-to"],
     ["paper", "poster-from"],
+    // štítek „Vyprodáno" (bílý na danger) a text na plakátu (bílý na night)
+    ["paper", "danger"],
+    ["paper", "night"],
   ];
+
+  it("bílý text 90 % na plakátovém scrimu (92 % night nad bílou) má kontrast alespoň 4,5 : 1", () => {
+    // Nejhorší případ: pod scrimem je čistě bílý plakát. Míchání po kanálech v sRGB (jako color-mix).
+    const mix = (a: readonly number[], b: readonly number[], ta: number): string =>
+      "#" +
+      a
+        .map((v, i) => Math.round(v * ta + (b[i] as number) * (1 - ta)))
+        .map((v) => v.toString(16).padStart(2, "0"))
+        .join("");
+    const night = hexToRgb(hex("night"));
+    const white = [255, 255, 255] as const;
+    const scrim = mix(night, white, 0.92);
+    const text = mix(white, hexToRgb(scrim), 0.9);
+    expect(contrastRatio(text, scrim)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("kpi-tint-* se v komponentách nepoužívá pro text", () => {
+    const offenders = ["app", "components"]
+      .filter((d) => existsSync(join(root, d)))
+      .flatMap((d) => walk(join(root, d)))
+      .filter((f) => /text-kpi-tint/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(root, f).split(sep).join("/"));
+    expect(offenders).toEqual([]);
+  });
 
   it.each(pairs)("kontrast %s na %s je alespoň 4,5 : 1", (fg, bg) => {
     expect(contrastRatio(hex(fg), hex(bg))).toBeGreaterThanOrEqual(4.5);

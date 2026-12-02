@@ -8,8 +8,9 @@ export default async function PlatformLayout({ children }: { children: ReactNode
   return (
     <AdminShell
       email={user.email}
+      role="platform_admin"
       nav={{ mode: "platform" }}
-      switcher={<span className="truncate text-sm font-semibold">{cs.platform.title}</span>}
+      compactSwitcher={<span className="truncate text-sm font-semibold">{cs.platform.title}</span>}
     >
       {children}
     </AdminShell>

@@ -51,8 +51,9 @@ test("admin založí organizaci, pozve ownera, owner přijme pozvánku a cizí o
     await owner.getByRole("button", { name: cs.invitations.createAndAccept }).click();
     await owner.waitForURL(`**/admin/${slug}`);
     await expect(
-      owner.getByRole("heading", { name: cs.orgAdmin.dashboardTitle(orgName) }),
+      owner.getByRole("heading", { level: 1, name: cs.admin.nav.overview }),
     ).toBeVisible();
+    await expect(owner.getByRole("main").getByText(orgName)).toBeVisible();
 
     // 6) cizí organizace neexistuje (404, ne 403)
     const foreign = await owner.goto("/admin/3lwave");

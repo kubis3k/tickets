@@ -16,9 +16,21 @@ export default function DevAdminPreviewPage() {
   return (
     <AdminShell
       preview
-      email="jana@example.com"
+      email="jana.novakova@example.com"
+      role="owner"
       nav={{ mode: "org", slug: "demo", role: "owner" }}
       switcher={
+        <OrgSwitcher
+          variant="field"
+          current={{ slug: "demo", name: "Demo Club" }}
+          orgs={[
+            { slug: "demo", name: "Demo Club" },
+            { slug: "druhy", name: "Druhý Klub" },
+          ]}
+          showPlatformLink={false}
+        />
+      }
+      compactSwitcher={
         <OrgSwitcher
           current={{ slug: "demo", name: "Demo Club" }}
           orgs={[

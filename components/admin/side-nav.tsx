@@ -19,11 +19,16 @@ export function SideNav({ target, label }: { target: NavTarget; label?: string }
             href={e.href}
             aria-current={e.active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-control px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
-              e.active ? "bg-accent-soft text-accent" : "text-ink hover:bg-canvas",
+              "flex min-h-11 items-center gap-3 rounded-control px-3 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+              e.active
+                ? "bg-accent-soft font-semibold text-accent"
+                : "font-medium text-ink hover:bg-canvas",
             )}
           >
-            <Icon className="size-5 shrink-0" aria-hidden="true" />
+            <Icon
+              className={cn("size-5 shrink-0", e.active ? "text-accent" : "text-muted")}
+              aria-hidden="true"
+            />
             {e.label}
           </Link>
         );

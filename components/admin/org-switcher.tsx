@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronDown, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cs } from "@/lib/i18n/cs";
+import { cn } from "@/lib/utils";
 
 export type SwitcherOrg = { slug: string; name: string };
 
@@ -18,19 +19,40 @@ export function OrgSwitcher({
   current,
   orgs,
   showPlatformLink,
+  variant = "pill",
 }: {
   current: SwitcherOrg;
   orgs: SwitcherOrg[];
   showPlatformLink: boolean;
+  /** `field` = pole s plovoucím štítkem „Aktivní firma" (levý panel), `pill` = kompaktní (mobil). */
+  variant?: "pill" | "field";
 }) {
+  const field = variant === "field";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={cs.admin.switcherLabel}
-        className="flex min-h-11 min-w-0 max-w-64 items-center gap-2 rounded-pill border border-line-strong bg-paper px-4 text-sm font-semibold text-ink outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        aria-label={field ? `${cs.admin.activeOrg}: ${current.name}` : cs.admin.switcherLabel}
+        className={cn(
+          "flex min-w-0 items-center gap-2 border border-line-strong bg-paper text-ink outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+          field
+            ? "relative min-h-12 w-full rounded-control px-3 text-[15px] font-semibold"
+            : "min-h-11 max-w-64 rounded-pill px-4 text-sm font-semibold",
+        )}
       >
-        <span className="truncate">{current.name}</span>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        {field ? (
+          <span
+            aria-hidden="true"
+            className="absolute -top-2 left-2.5 bg-paper px-1.5 text-xs font-medium text-muted"
+          >
+            {cs.admin.activeOrg}
+          </span>
+        ) : null}
+        <span className="min-w-0 flex-1 truncate text-left">{current.name}</span>
+        {field ? (
+          <ChevronDown className="size-5 shrink-0 text-muted" aria-hidden="true" />
+        ) : (
+          <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
         {orgs.map((o) => (

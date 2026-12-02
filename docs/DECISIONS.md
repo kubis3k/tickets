@@ -99,6 +99,15 @@
 - [2026-12-02] [ACC] Obrazovky účtu drží arbitrární hodnoty z předlohy /login (`rounded-[20px]`, `text-[32px]`, `text-[13px]`) — tokeny pro ně v DESIGN/globals neexistují; zavedení tokenů a úprava /login je mimo rozsah
 
 - [2026-12-02] [ACC] Mazání nepotvrzených účtů > 7 dní = jeden SQL `DELETE FROM auth.users … RETURNING` s podmínkami (nepotvrzený, starý, bez `users` i `customers`) přes DB klienta, ne read-then-delete přes admin API — souběh nesmí smazat právě potvrzený / týmový účet (security P3). Předpoklad: role DB klienta (`postgres`) smí mazat z `auth.users` (v Supabase standardně ano; agent bez DB to neověřil). Když ne, DELETE selže, účet zůstane a registrace pokračuje (bez rizika smazání)
+- [2026-12-02] [UI-eventlook] Rozložení a vzory přebíráme z EventLooku (levý panel s kartou uživatele a polem „Aktivní firma", PageHeader s drobečky, KPI karty, bento a karusel akcí), barvy ani značku ne: akcent zůstává fialový #8B00FF, oranžová se nepřebírá
+- [2026-12-02] [UI-eventlook] Jen vzhled: guardy, routy, server actions a dotazy layoutů beze změny. Layouty `app/(admin)/**` předávají do `AdminShell` jen data, která už měly (e-mail, role z guardu, seznam organizací); `AdminShell` dostal prop `role` a dvě varianty přepínače (`switcher` = pole v panelu, `compactSwitcher` = pilulka na mobilu)
+- [2026-12-02] [UI-eventlook] Admin uživatel zatím nemá jméno: v kartě a menu se zobrazuje jméno odvozené z e-mailu (`lib/admin/user-display.ts`, „jana.novak@…" → „Jana Novak"); skutečné jméno přijde s profilem
+- [2026-12-02] [UI-eventlook] Nové tokeny `kpi-tint-1..4` jsou jen pozadí (radial gradient s nízkou opacitou); test zakazuje `text-kpi-tint-*`. Výjimka z „žádné gradienty" pro KPI karty a scrim plakátu (`poster-scrim`, kontrast bílého textu 90 % na 92 % night nad bílým plakátem testován)
+- [2026-12-02] [UI-eventlook] Nadpis přehledu je „Přehled" (název organizace a stav Živě jsou pod ním), klíč `orgAdmin.dashboardTitle` zrušen a e2e `invite-flow` upraven na nový nadpis; e2e s DB se v tomto kroku nespouštělo
+- [2026-12-02] [UI-eventlook] Bento, karusel a filtr akcí jsou jen komponenty + ukázka v `/_dev/ui` s lokálními SVG plakáty (`public/_dev`); na úvodní stránku nejdou, dokud nejsou data akcí
+- [2026-12-02] [UI-eventlook] Segmentový přepínač období, obnovení (`router.refresh()`) a „Živě · aktualizováno" (čas z renderu, Europe/Prague) jsou zatím bez dat; sparkline je prázdné SVG místo
+- [2026-12-02] [UI-eventlook] Plakát „Summer Opening — LOUDZ1" (21. 5. 2027, Letní kino Chomutov) je na přání uživatele hlavní ukázková akce v `/_dev/ui`. Soubory v `public/_dev/` jsou dostupné i v produkci (guard kryje jen stránku) — vědomě přijato, jde o propagační plakát veřejné akce; neveřejné podklady do `public/_dev` nedávat
+- [2026-12-02] [UI-eventlook] Segmentový přepínač má výšku 32–36 px (pod 44 px): sekundární ovládání na desktopu, na mobilu jde i šipkami klávesnice — výjimka z touch targetu, při datech přehodnotit
 
 # Odloženo
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
@@ -116,4 +125,6 @@
 - [UI-gateup] kontrast okraje inputu 3:1 (WCAG 1.4.11) — `line-strong` na bílé je pod 3:1
 - [fáze s výpisem akcí] vyhledávací pole v sekci Program (bez akcí by bylo mrtvé)
 - [UI-gateup] sekce Partneři na úvodní stránce a v patičce (chybí loga)
+- [UI-eventlook] sbalení levého panelu adminu (chevron na hraně) — vynecháno, mění layout grid; udělat s uložením stavu
+- [UI-eventlook] skutečné jméno uživatele adminu místo odvozeného z e-mailu; funkční filtr akcí a data KPI/grafu/živých objednávek
 - [2026-12-02] [ACC] Hlavička ukazuje účet jen se zákaznickým profilem: `GET /ucet/stav` (no-store, private, jen `{ account: { name, email } | null }`) přes nový guard `requireCustomerOrNull` (bez redirectu, bez `// public:` výjimky; MAX_PUBLIC beze změny). Oprava matoucího stavu u člena týmu, který má Supabase session bez řádku `customers`. Prohlížeč se bez session na endpoint neptá, storefront zůstává statický

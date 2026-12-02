@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleUser, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,12 +10,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cs } from "@/lib/i18n/cs";
+import { Avatar } from "./avatar";
 
-/** E-mail uživatele + Odhlásit. `signOutAction` je stávající server action `signOut`. */
+/** Avatar s menu: jméno, e-mail, Odhlásit. `signOutAction` je stávající server action `signOut`. */
 export function UserMenu({
+  name,
   email,
   signOutAction,
 }: {
+  name: string;
   email: string;
   /** Bez akce (dev náhled) je tlačítko neaktivní. */
   signOutAction?: () => Promise<void>;
@@ -24,14 +27,15 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={cs.admin.userMenuLabel}
-        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill px-2 text-sm text-ink outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:max-w-56 sm:justify-start sm:px-3"
+        className="grid size-11 shrink-0 place-items-center rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
-        {/* Na mobilu jen ikona, e-mail by se překrýval s přepínačem organizace. */}
-        <CircleUser className="size-6 sm:hidden" aria-hidden="true" />
-        <span className="hidden truncate sm:inline">{email}</span>
+        <Avatar name={name} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56">
-        <DropdownMenuLabel className="truncate text-muted">{email}</DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="min-w-60">
+        <DropdownMenuLabel className="flex flex-col gap-0.5">
+          <span className="truncate text-[15px] font-semibold text-ink">{name}</span>
+          <span className="truncate text-[13px] font-normal text-muted">{email}</span>
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <form action={signOutAction}>
           <DropdownMenuItem asChild className="min-h-11">
