@@ -29,6 +29,7 @@ const NO_ACCESS = [
   "invoice_sequences",
   "audit_log",
   "abandoned_checkouts",
+  "auth_throttle",
 ];
 
 async function exec(q: string) {
@@ -89,6 +90,7 @@ beforeAll(async () => {
   await exec(`INSERT INTO customers (email) VALUES ('zakaznik@x.cz')`);
   await exec(`INSERT INTO jobs (type) VALUES ('mail')`);
   await exec(`INSERT INTO stripe_events (id, type) VALUES ('evt_1', 'x')`);
+  await exec(`INSERT INTO auth_throttle (key, count) VALUES ('k', 1)`);
 });
 afterAll(async () => {
   await t.client.close();
@@ -119,8 +121,8 @@ async function count(uid: string | null, table: string, where = "true"): Promise
 }
 
 describe("RLS", () => {
-  it("DB má 28 tabulek, všechny s RLS", async () => {
-    expect(await publicTables()).toHaveLength(28);
+  it("DB má 29 tabulek, všechny s RLS", async () => {
+    expect(await publicTables()).toHaveLength(29);
     const res = await t.db.execute(
       sql`SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity`,
     );
@@ -150,7 +152,7 @@ describe("RLS", () => {
     }
   });
 
-  it("customers/invitations/jobs/stripe_events/invoice_sequences/audit_log/abandoned_checkouts: authenticated 0 řádků", async () => {
+  it("customers/invitations/jobs/stripe_events/invoice_sequences/audit_log/abandoned_checkouts/auth_throttle: authenticated 0 řádků", async () => {
     for (const table of NO_ACCESS) {
       for (const uid of [U.ownerA, U.staffA, U.doorA, U.admin]) {
         expect(await count(uid, table), `${table} ${uid}`).toBe(0);

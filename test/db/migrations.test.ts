@@ -57,7 +57,7 @@ describe("migrace v PGlite", () => {
           FROM pg_tables WHERE schemaname = 'public'`,
     );
     const row = res.rows[0] as { n: number; no_rls: number };
-    expect(row.n).toBe(28);
+    expect(row.n).toBe(29);
     expect(row.no_rls).toBe(0);
   });
 
@@ -305,6 +305,32 @@ describe("migrace v PGlite", () => {
     expect(await pgError(t.db.insert(orders).values({ ...base, currency: "EUR" }))).toMatch(/orders_currency_czk/);
     await t.db.insert(orders).values({ ...base, stripePaymentIntent: "pi_1" });
     expect(await pgError(t.db.insert(orders).values({ ...base, stripePaymentIntent: "pi_1" }))).toMatch(/stripe_payment_intent/);
+  });
+
+  it("auth_throttle: anon/authenticated nemají žádná práva, count >= 0", async () => {
+    const res = await t.db.execute(sql`
+      SELECT has_table_privilege('anon', 'public.auth_throttle', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') AS anon,
+             has_table_privilege('authenticated', 'public.auth_throttle', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') AS auth`);
+    expect(res.rows[0]).toEqual({ anon: false, auth: false });
+    expect(
+      await pgError(t.db.execute(sql`INSERT INTO auth_throttle (key, count) VALUES ('neg', -1)`)),
+    ).toMatch(/auth_throttle_count_nonneg/);
+  });
+
+  it("customers: auth_user_id unikátní, FK na auth.users ON DELETE SET NULL, index lower(email)", async () => {
+    const id = crypto.randomUUID();
+    await t.db.execute(sql`INSERT INTO auth.users (id, email) VALUES (${id}, 'c@b.cz')`);
+    await t.db.execute(sql`INSERT INTO customers (auth_user_id, email) VALUES (${id}, 'c@b.cz')`);
+    expect(
+      await pgError(t.db.execute(sql`INSERT INTO customers (auth_user_id, email) VALUES (${id}, 'c@b.cz')`)),
+    ).toMatch(/customers_auth_user_id_unique/);
+    await t.db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
+    const left = await t.db.execute(sql`SELECT auth_user_id FROM customers WHERE email = 'c@b.cz'`);
+    expect(left.rows).toEqual([{ auth_user_id: null }]);
+    const idx = await t.db.execute(
+      sql`SELECT indexdef FROM pg_indexes WHERE indexname = 'customers_email_lower_idx'`,
+    );
+    expect(String((idx.rows[0] as { indexdef: string }).indexdef)).toMatch(/lower\(email\)/);
   });
 
   it("users.email musí být lower-case", async () => {
