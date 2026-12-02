@@ -97,7 +97,17 @@ export const cs = {
     password: "Heslo",
     signIn: "Přihlásit se",
     signOut: "Odhlásit se",
-    magicLinkHint: "Nebo si nechte poslat přihlašovací odkaz e-mailem.",
+    magicLinkHint: "Zadej e-mail a pošleme ti odkaz, kterým se přihlásíš.",
+    usePassword: "Přihlásit heslem",
+    useMagicLink: "Přihlásit odkazem z e-mailu",
+    checkEmail: {
+      title: "Zkontroluj e-mail",
+      explanation:
+        "Pokud je adresa registrovaná, přijde ti přihlašovací odkaz. Platí krátkou dobu a jde použít jen jednou. Mrkni i do spamu.",
+      resend: "Poslat znovu",
+      resendIn: (seconds: number) => `Znovu můžeš poslat za ${seconds} s`,
+      useOther: "Použít jiný e-mail",
+    },
     sendMagicLink: "Poslat přihlašovací odkaz",
     magicLinkSent: "Pokud je e-mail registrovaný, poslali jsme na něj přihlašovací odkaz.",
     invalidCredentials: "Neplatné přihlašovací údaje",

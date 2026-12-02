@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Inbox } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge, EventStatusBadge, type EventStatus } from "@/components/ui/badge";
+import { CheckEmail } from "@/components/auth/check-email";
+import { LoginErrorAlert } from "@/components/auth/login-error-alert";
+import { Badge,EventStatusBadge, type EventStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -209,7 +211,18 @@ export default function DevUiPage() {
 
         <section id="check-email" className="flex flex-col gap-4">
           <h2 className="font-display text-3xl font-extrabold">Zkontroluj e-mail</h2>
-          <p className="text-muted text-sm">Sekci vyplní pozdější krok (obrazovka po odeslání odkazu).</p>
+          <div className="max-w-md">
+            <Card>
+              <CardContent>
+                <CheckEmail email="jana@example.com" onResend={() => {}} onChangeEmail={() => {}} />
+              </CardContent>
+            </Card>
+          </div>
+          <div className="flex max-w-md flex-col gap-3">
+            <LoginErrorAlert code="expired" />
+            <LoginErrorAlert code="callback" />
+            <LoginErrorAlert code="no_account" />
+          </div>
         </section>
       </div>
     </main>

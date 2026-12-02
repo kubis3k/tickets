@@ -20,6 +20,7 @@ test("admin založí organizaci, pozve ownera, owner přijme pozvánku a cizí o
 
   // 1) platform admin se přihlásí heslem
   await page.goto("/login");
+  await page.getByRole("button", { name: cs.auth.usePassword }).click();
   await page.locator("#pw-email").fill(email);
   await page.locator("#pw-password").fill(password);
   await page.getByRole("button", { name: cs.auth.signIn }).click();
