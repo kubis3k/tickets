@@ -23,8 +23,17 @@ export default async function OrgAdminLayout({
   return (
     <AdminShell
       email={user.email}
+      role={role}
       nav={{ mode: "org", slug: org.slug, role }}
       switcher={
+        <OrgSwitcher
+          variant="field"
+          current={{ slug: org.slug, name: org.name }}
+          orgs={memberships.map((m) => ({ slug: m.slug, name: m.name }))}
+          showPlatformLink={role === "platform_admin"}
+        />
+      }
+      compactSwitcher={
         <OrgSwitcher
           current={{ slug: org.slug, name: org.name }}
           orgs={memberships.map((m) => ({ slug: m.slug, name: m.name }))}

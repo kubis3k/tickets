@@ -35,6 +35,12 @@
   --hero-to: #5b2bea;
   --poster-from: #2a0845;
 
+  /* admin KPI karty: jen jako tónované pozadí (radial gradient s nízkou opacitou), nikdy pro text */
+  --kpi-tint-1: #b152ff;
+  --kpi-tint-2: #e0459f;
+  --kpi-tint-3: #3b82f6;
+  --kpi-tint-4: #3fae2a;
+
   /* shadcn role namapované na tokeny */
   --background: var(--paper);
   --foreground: var(--ink);
@@ -77,6 +83,10 @@
   --color-hero-via: var(--hero-via);
   --color-hero-to: var(--hero-to);
   --color-poster-from: var(--poster-from);
+  --color-kpi-tint-1: var(--kpi-tint-1);
+  --color-kpi-tint-2: var(--kpi-tint-2);
+  --color-kpi-tint-3: var(--kpi-tint-3);
+  --color-kpi-tint-4: var(--kpi-tint-4);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -118,6 +128,29 @@
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
+}
+
+/* KPI karta: tón z proměnné --glow (jeden z kpi-tint-*), jemný přechod v pravém horním rohu */
+@utility kpi-glow {
+  background-image: radial-gradient(
+    circle at 100% 0%,
+    color-mix(in srgb, var(--glow) 24%, transparent),
+    transparent 62%
+  );
+}
+
+@utility kpi-icon-tile {
+  background-color: color-mix(in srgb, var(--glow) 16%, var(--paper));
+}
+
+/* Plakát akce: scrim z night do průhledna; spodních 40 % je krytých min. 92 % (kontrast bílého textu) */
+@utility poster-scrim {
+  background-image: linear-gradient(
+    to top,
+    var(--night) 0%,
+    color-mix(in srgb, var(--night) 92%, transparent) 40%,
+    transparent 100%
+  );
 }
 
 @layer base {

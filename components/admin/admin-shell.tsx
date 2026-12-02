@@ -2,10 +2,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/ui/logo";
 import type { NavTarget } from "@/lib/admin/nav";
+import { displayNameFromEmail } from "@/lib/admin/user-display";
 import { signOut } from "@/lib/auth/actions";
+import type { EffectiveRole } from "@/lib/auth/types";
 import { cs } from "@/lib/i18n/cs";
 import { BottomNav } from "./bottom-nav";
 import { SideNav } from "./side-nav";
+import { UserCard } from "./user-card";
 import { UserMenu } from "./user-menu";
 
 /**
@@ -14,45 +17,56 @@ import { UserMenu } from "./user-menu";
  */
 export function AdminShell({
   email,
+  role,
   nav,
   switcher,
+  compactSwitcher,
   preview = false,
   children,
 }: {
   email: string;
+  /** Role z guardu layoutu (jen pro zobrazení). */
+  role: EffectiveRole;
   nav: NavTarget;
-  /** Přepínač organizace (org admin) nebo nadpis sekce (platform). */
-  switcher: ReactNode;
+  /** Pole „Aktivní firma" v levém panelu (desktop); platform admin ho nemá. */
+  switcher?: ReactNode;
+  /** Kompaktní přepínač v hlavičce na mobilu (nebo nadpis sekce u platform). */
+  compactSwitcher?: ReactNode;
   /** Dev náhled: odhlášení se nevolá, tlačítko je neaktivní. */
   preview?: boolean;
   children: ReactNode;
 }) {
   const home = nav.mode === "org" ? `/admin/${nav.slug}` : "/admin/platform";
+  const name = displayNameFromEmail(email);
   return (
-    <div className="min-h-screen bg-canvas text-ink lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto border-r border-line bg-paper p-4 lg:flex">
+    <div className="min-h-screen bg-canvas text-ink lg:grid lg:grid-cols-[264px_1fr]">
+      <aside className="sticky top-0 hidden h-screen flex-col gap-5 overflow-y-auto border-r border-line bg-paper px-4 py-5 lg:flex">
         <Link
           href={home}
-          className="rounded-control px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="w-fit rounded-control px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Logo size="sm" />
         </Link>
+        <UserCard name={name} roleLabel={cs.admin.roles[role]} />
+        {switcher ? <div className="pt-1">{switcher}</div> : null}
         <SideNav
           target={nav}
           label={nav.mode === "platform" ? cs.admin.platformNavLabel : undefined}
         />
       </aside>
       <div className="flex min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-line bg-paper px-4 py-2 lg:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link href={home} className="lg:hidden" aria-label={cs.admin.title}>
+        <header className="flex h-16 items-center justify-between gap-3 border-b border-line bg-paper px-4 lg:justify-end lg:border-b-0 lg:bg-transparent lg:px-8">
+          <div className="flex min-w-0 items-center gap-3 lg:hidden">
+            <Link href={home} aria-label={cs.admin.title}>
               <Logo size="sm" />
             </Link>
-            {switcher}
+            {compactSwitcher}
           </div>
-          <UserMenu email={email} signOutAction={preview ? undefined : signOut} />
+          <UserMenu name={name} email={email} signOutAction={preview ? undefined : signOut} />
         </header>
-        <div className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 lg:p-6 lg:pb-6">{children}</div>
+        <div className="mx-auto w-full max-w-[1160px] flex-1 px-4 pb-24 pt-4 lg:px-8 lg:pb-10 lg:pt-2">
+          {children}
+        </div>
       </div>
       <BottomNav target={nav} />
     </div>
