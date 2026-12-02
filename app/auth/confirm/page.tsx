@@ -8,8 +8,8 @@ import { confirmSchema } from "@/lib/validation/auth";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-// Neposílat token v Referer na další stránky.
-export const metadata = { referrer: "no-referrer" } as const;
+// Token v Referer jen na vlastní doménu: "no-referrer" by u POSTu poslal `Origin: null` a verify by vrátil 403.
+export const metadata = { referrer: "same-origin" } as const;
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;

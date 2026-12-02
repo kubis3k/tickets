@@ -13,11 +13,11 @@ import { inviteTokenSchema } from "@/lib/validation/invitations";
 import { AcceptForm } from "./accept-form";
 import { leaveInviteAction } from "./actions";
 
-// Token je v URL: nesmí uniknout přes Referer ani do vyhledávačů.
+// Token je v URL: Referer jen na vlastní doménu, nesmí do vyhledávačů.
 export const metadata: Metadata = {
   title: cs.invitations.pageTitle,
   robots: { index: false, follow: false },
-  referrer: "no-referrer",
+  referrer: "same-origin", // "no-referrer" posílá u POSTu `Origin: null`
 };
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
