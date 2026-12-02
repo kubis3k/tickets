@@ -43,3 +43,25 @@ export function extractInvitePath(message: OutboxMessage): string {
   if (!match?.[1]) throw new Error("V e-mailu není odkaz na pozvánku");
   return match[1];
 }
+
+/** Počká na nejnovější e-mail pro adresu, který splní podmínku (např. předmět obnovy hesla). */
+export async function waitForOutboxMessageWhere(
+  to: string,
+  predicate: (message: OutboxMessage) => boolean,
+  timeoutMs = 20_000,
+): Promise<OutboxMessage> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const message = latestOutboxMessage(to);
+    if (message && predicate(message)) return message;
+    if (Date.now() > deadline) throw new Error(`V outboxu chybí očekávaný e-mail pro ${to}`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
+/** Cesta odkazu zákaznického účtu (`/ucet/potvrzeni?token_hash=…&type=…`). Host se zahazuje. */
+export function extractCustomerLinkPath(message: OutboxMessage): string {
+  const match = /https?:\/\/[^\s"<>]+(\/ucet\/potvrzeni\?[^\s"<>]+)/.exec(message.text);
+  if (!match?.[1]) throw new Error("V e-mailu není odkaz zákaznického účtu");
+  return match[1].replace(/&amp;/g, "&");
+}
