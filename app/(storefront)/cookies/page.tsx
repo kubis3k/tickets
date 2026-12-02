@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageContainer } from "@/components/storefront/page-container";
 import { LegalDocument } from "@/components/legal/legal-document";
 import { brand } from "@/lib/config/brand";
 import { cs } from "@/lib/i18n/cs";
@@ -11,5 +12,9 @@ export const metadata: Metadata = { title: `${cs.storefront.legal.cookies} | ${b
 export default function Page() {
   // Nadpis souboru zmiňuje i interní specifikaci lišty, veřejně ukazujeme jen zásady.
   const doc = { ...readLegalDoc("05_COOKIES.md"), title: cs.storefront.legal.cookiesTitle };
-  return <LegalDocument doc={doc} />;
+  return (
+    <PageContainer>
+      <LegalDocument doc={doc} />
+    </PageContainer>
+  );
 }

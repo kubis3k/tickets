@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ticket } from "lucide-react";
+import { PageContainer } from "@/components/storefront/page-container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { brand } from "@/lib/config/brand";
 import { cs } from "@/lib/i18n/cs";
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: `${cs.storefront.myTickets} | ${brand
 
 export default function MyTicketsPage() {
   return (
-    <>
+    <PageContainer>
       <h1 className="mb-6 font-display text-4xl font-extrabold">{cs.storefront.myTickets}</h1>
       <EmptyState
         icon={Ticket}
@@ -23,6 +24,6 @@ export default function MyTicketsPage() {
           </Link>
         }
       />
-    </>
+    </PageContainer>
   );
 }

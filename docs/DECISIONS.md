@@ -81,6 +81,8 @@
 - [2026-12-02] [UI-gateup] Barlow Condensed pryč; `font-display` = Inter 800 bez versálek, řádkování 1,05, prostrkání -0,02 em — jeden font, čitelnější
 - [2026-12-02] [UI-gateup] Scanner má nové tokeny `night*` + `accent-night` (ne `.dark`); `accent-night` nikdy jako text na `night-raised` (4,49 : 1)
 - [2026-12-02] [UI-gateup] DESIGN.md: světlý základ + fialový akcent, tlačítka pilulka, stíny `shadow-card` a `shadow-glow` (místo zákazu stínů), nové logo (wordmark + tečka), hlavička storefrontu s „Moje vstupenky", scanner `night`
+- [2026-12-02] [UI-gateup] Display font = Space Grotesk 700 podle GateUP (Inter zůstává pro UI); hero gradient je jediná výjimka z plochých barev, barvy jako tokeny `hero-from`, `hero-via`, `hero-to`, `poster-from` (poster-to = `night`), žádné hexy v komponentách
+- [2026-12-02] [UI-gateup] `hero-from` ztmaven z #E23CB4 na #D02AA6: bílý text 4,60 : 1 (původní 3,79 : 1 nevyhověl). Stat bar má výhody, ne čísla (data zatím nejsou). Nový token stínu `shadow-card-lg` (login karta)
 
 # Odloženo
 - [F3] serverové zakládání zákaznických auth účtů — signups jsou vypnuté
@@ -94,3 +96,5 @@
 - [právní revize] doména `tickets.3lwave.cz` v docs/legal → sjednotit na livedrop.cz — texty mění jen právník
 - [UI-gateup] tmavý režim storefrontu a adminu včetně přepínače
 - [UI-gateup] kontrast okraje inputu 3:1 (WCAG 1.4.11) — `line-strong` na bílé je pod 3:1
+- [fáze s výpisem akcí] vyhledávací pole v sekci Program (bez akcí by bylo mrtvé)
+- [UI-gateup] sekce Partneři na úvodní stránce a v patičce (chybí loga)

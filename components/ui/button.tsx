@@ -9,8 +9,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // primární: fialová pilulka s glow (výchozí)
-        default: "bg-accent font-bold text-paper shadow-glow hover:bg-accent/90",
-        primary: "bg-accent font-bold text-paper shadow-glow hover:bg-accent/90",
+        default: "bg-accent font-bold text-paper shadow-glow hover:bg-accent/90 disabled:bg-line-strong disabled:text-muted disabled:opacity-100 disabled:shadow-none",
+        primary: "bg-accent font-bold text-paper shadow-glow hover:bg-accent/90 disabled:bg-line-strong disabled:text-muted disabled:opacity-100 disabled:shadow-none",
         secondary:
           "border border-line-strong bg-paper text-ink hover:bg-canvas",
         // starší název sekundárního tlačítka, zachován kvůli call-sites

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { brand } from "../lib/config/brand";
 import { cs } from "../lib/i18n/cs";
 import { adminCredentials, e2eBaseUrl } from "./helpers/env";
 import { extractInvitePath, waitForOutboxMessage } from "./helpers/outbox";
@@ -20,7 +21,14 @@ test.describe("storefront a právní stránky", () => {
     expect(res?.status()).toBe(200);
     const header = page.locator("header").first();
     await expect(header.getByRole("link", { name: cs.storefront.myTickets })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Livedrop" })).toBeVisible();
+    await expect(header.getByRole("link", { name: brand.name })).toBeVisible();
+    await expect(header.getByRole("link", { name: cs.storefront.findEvent })).toBeVisible();
+  });
+
+  test("/ má hero a sekci #akce", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: cs.storefront.home.title })).toBeVisible();
+    await expect(page.locator("section#akce")).toBeVisible();
   });
 
   test("všechny odkazy v patičce vedou na 200 (mimo mailto)", async ({ page, request }) => {

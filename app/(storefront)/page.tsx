@@ -1,29 +1,59 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { CalendarDays } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
+import { QrCode, ShieldCheck, Smartphone, Ticket, UserRound } from "lucide-react";
+import { EventsEmpty } from "@/components/storefront/events-empty";
+import { Hero } from "@/components/storefront/hero";
+import { HowItWorks } from "@/components/storefront/how-it-works";
+import { OrganizerBanner } from "@/components/storefront/organizer-banner";
+import { SectionHeader } from "@/components/storefront/section-header";
+import { StatBar } from "@/components/storefront/stat-bar";
 import { brand } from "@/lib/config/brand";
 import { operator } from "@/lib/config/operator";
 import { cs } from "@/lib/i18n/cs";
 
 export const metadata: Metadata = { title: brand.name };
 
+const t = cs.storefront;
+const benefitIcons = [UserRound, QrCode, Smartphone] as const;
+const stepIcons = [Ticket, ShieldCheck, QrCode] as const;
+
 export default function StorefrontHome() {
-  const href = operator.salesEmail ? `mailto:${operator.salesEmail}` : "/kontakt";
+  const organizersHref = operator.salesEmail ? `mailto:${operator.salesEmail}` : "/kontakt";
   return (
     <>
-      <h1 className="mb-6 font-display text-4xl font-extrabold">{cs.storefront.homeTitle}</h1>
-      <EmptyState
-        icon={CalendarDays}
-        message={cs.storefront.homeEmpty}
-        action={
-          <Link
-            href={href}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-4 hover:underline"
-          >
-            {cs.storefront.forOrganizers}
-          </Link>
-        }
+      <Hero
+        eyebrow={t.home.eyebrow}
+        title={t.home.title}
+        text={t.home.text}
+        primary={{ label: t.findEvent, href: "#akce" }}
+        secondary={{ label: t.forOrganizers, href: organizersHref }}
+        posterHint={t.home.posterHint}
+        posterTitle={t.home.posterTitle}
+      />
+      <StatBar items={t.home.benefits.map((b, i) => ({ ...b, icon: benefitIcons[i] ?? UserRound }))} />
+      <section id="akce" className="mx-auto w-full max-w-[1120px] scroll-mt-8 px-4 py-16">
+        <SectionHeader
+          eyebrow={t.home.eventsEyebrow}
+          title={t.home.eventsTitle}
+          aside={t.home.eventsAside}
+        />
+        <div className="mt-8">
+          <EventsEmpty
+            title={t.home.emptyTitle}
+            text={t.home.emptyText}
+            action={{ label: t.forOrganizers, href: organizersHref }}
+          />
+        </div>
+      </section>
+      <HowItWorks
+        eyebrow={t.home.howEyebrow}
+        title={t.home.howTitle}
+        steps={t.home.steps.map((s, i) => ({ ...s, icon: stepIcons[i] ?? Ticket }))}
+      />
+      <OrganizerBanner
+        eyebrow={t.home.organizerEyebrow}
+        title={t.home.organizerTitle}
+        cta={t.sellWithUs(brand.name)}
+        href={organizersHref}
       />
     </>
   );
