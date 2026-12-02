@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageContainer } from "@/components/storefront/page-container";
 import { brand } from "@/lib/config/brand";
 import { displayOperatorValue, operator } from "@/lib/config/operator";
 import { cs } from "@/lib/i18n/cs";
@@ -15,7 +16,7 @@ const rows = [
 
 export default function ContactPage() {
   return (
-    <>
+    <PageContainer>
       <h1 className="mb-6 font-display text-4xl font-extrabold">{cs.storefront.contactTitle}</h1>
       <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
         {rows.map(([label, value]) => (
@@ -25,6 +26,6 @@ export default function ContactPage() {
           </div>
         ))}
       </dl>
-    </>
+    </PageContainer>
   );
 }
