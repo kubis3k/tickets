@@ -68,6 +68,14 @@
 - [2026-12-02] [UI] Tmavý režim adminu až po v1 — rozsah
 - [2026-12-02] [UI] Pokladna = `/checkout/{reservationId}` (ne `/checkout` bez parametru), objednávka `/objednavka/{id}` (SPEC §10 upraveno) — pokladna patří ke konkrétní rezervaci, české cesty na storefrontu
 - [2026-12-02] [UI] Struktura obrazovek a flow v `docs/UX.md`, vzhled v `docs/DESIGN.md` — zadání PHASE_UI
+- [2026-12-02] [UI] Plán UI základu (10 kroků) schválen automaticky — flow §2
+- [2026-12-02] [UI] Právní stránky: react-markdown + remark-gfm (bez raw HTML), statický prerender z `docs/legal`, verze z blockquote, jinak štítek „Návrh" — bez XSS rizika
+- [2026-12-02] [UI] Údaje provozovatele v `lib/config/operator.ts`, `null` = „Bude doplněno"; „Pro pořadatele" vede na `/kontakt`, dokud chybí e-mail — s.r.o. ještě neexistuje
+- [2026-12-02] [UI] `/_dev/ui` povoleno v dev a Vercel preview, v produkci 404 — Luigi proklikává preview
+- [2026-12-02] [UI] Kódy chyb přihlášení `expired` / `callback` / `no_account`; neplatný Origin na verify → 303 `expired`; `safeNext("/")` → `/admin` — UX audit
+- [2026-12-02] [UI] Barevné utility jen pod názvy tokenů z DESIGN; shadcn role `accent`/`muted` se nepoužívají — kolize jmen
+- [2026-12-02] [UI] Členové pod `settings/members`, stará `/members` přesměrovává; Promotéři = `promoters` (F5)
+- [2026-12-02] [UI] RESERVED_SLUGS rozšířené o české cesty storefrontu — prevence kolize s `/{org}`
 
 # Odloženo
 - [F3] serverové zakládání zákaznických auth účtů — signups jsou vypnuté
@@ -78,3 +86,4 @@
 - [po v1] virtuální fronta, sedadla, přeprodej (velké akce), EN jazyk
 - [nyní ne] box office, refund self-service
 - [po v1] merchandise, AI prognóza prodejů, odečet rozpočtu na reklamu z výplaty (Stripe account debit)
+- [právní revize] doména `tickets.3lwave.cz` v docs/legal → sjednotit na livedrop.cz — texty mění jen právník
