@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Inbox } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { CheckEmail } from "@/components/auth/check-email";
 import { LoginErrorAlert } from "@/components/auth/login-error-alert";
 import { Badge,EventStatusBadge, type EventStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/ui/logo";
 import type { PosterEvent } from "@/components/ui/poster-card";
 import { isDevToolsEnabled } from "@/lib/config/dev-tools";
+import { CheckEmailDemo } from "./check-email-demo";
 
 // Vývojářská stránka: bez DB a bez Supabase, texty smí být přímo v souboru.
 export const metadata: Metadata = {
@@ -70,6 +71,14 @@ export default function DevUiPage() {
     <main className="bg-canvas min-h-screen">
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-10">
         <h1 className="font-display text-5xl font-extrabold">Design systém</h1>
+        <nav aria-label="Náhledy" className="flex flex-wrap gap-4 text-sm font-semibold">
+          <Link href="/_dev/ui/admin" className="text-accent underline">
+            Náhled: admin
+          </Link>
+          <Link href="/_dev/ui/scan" className="text-accent underline">
+            Náhled: scanner
+          </Link>
+        </nav>
 
         <Section title="Barvy">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
@@ -214,7 +223,7 @@ export default function DevUiPage() {
           <div className="max-w-md">
             <Card>
               <CardContent>
-                <CheckEmail email="jana@example.com" onResend={() => {}} onChangeEmail={() => {}} />
+                <CheckEmailDemo email="jana@example.com" />
               </CardContent>
             </Card>
           </div>

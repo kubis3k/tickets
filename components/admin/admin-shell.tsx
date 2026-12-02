@@ -16,12 +16,15 @@ export function AdminShell({
   email,
   nav,
   switcher,
+  preview = false,
   children,
 }: {
   email: string;
   nav: NavTarget;
   /** Přepínač organizace (org admin) nebo nadpis sekce (platform). */
   switcher: ReactNode;
+  /** Dev náhled: odhlášení se nevolá, tlačítko je neaktivní. */
+  preview?: boolean;
   children: ReactNode;
 }) {
   const home = nav.mode === "org" ? `/admin/${nav.slug}` : "/admin/platform";
@@ -47,7 +50,7 @@ export function AdminShell({
             </Link>
             {switcher}
           </div>
-          <UserMenu email={email} signOutAction={signOut} />
+          <UserMenu email={email} signOutAction={preview ? undefined : signOut} />
         </header>
         <div className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 lg:p-6 lg:pb-6">{children}</div>
       </div>

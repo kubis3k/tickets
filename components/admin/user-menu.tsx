@@ -17,7 +17,8 @@ export function UserMenu({
   signOutAction,
 }: {
   email: string;
-  signOutAction: () => Promise<void>;
+  /** Bez akce (dev náhled) je tlačítko neaktivní. */
+  signOutAction?: () => Promise<void>;
 }) {
   return (
     <DropdownMenu>
@@ -32,7 +33,7 @@ export function UserMenu({
         <DropdownMenuSeparator />
         <form action={signOutAction}>
           <DropdownMenuItem asChild className="min-h-11">
-            <button type="submit" className="w-full">
+            <button type="submit" className="w-full" disabled={!signOutAction}>
               <LogOut aria-hidden="true" />
               {cs.auth.signOut}
             </button>
