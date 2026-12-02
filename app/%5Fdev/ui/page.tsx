@@ -67,7 +67,7 @@ const mockEvents: ReadonlyArray<PosterEvent> = [
 
 // Mock akce pro nové storefront komponenty: lokální gradientové SVG z public/_dev, žádné hotlinky.
 const actionEvents: ReadonlyArray<ActionEvent> = [
-  { id: "a1", title: "Noční vlna: Closing party", dateLabel: "so 12. 12.", venue: "Klub Přístav, Praha", href: "#", imageSrc: "/_dev/poster-1.svg" },
+  { id: "a1", title: "Summer Opening — LOUDZ1", dateLabel: "pá 21. 5.", venue: "Letní kino, Chomutov", href: "#", imageSrc: "/_dev/summer-opening-loudz1.webp", imageAlt: "Plakát Summer Opening — LOUDZ1, Letní kino, Přemyslova, 430 01 Chomutov" },
   { id: "a2", title: "Zlatý sklep", dateLabel: "ne 13. 12.", venue: "Sklep 7, Brno", href: "#", imageSrc: "/_dev/poster-2.svg" },
   { id: "a3", title: "Lodní horečka", dateLabel: "pá 18. 12.", venue: "Loď Mlýn, Ostrava", href: "#", imageSrc: "/_dev/poster-3.svg" },
   { id: "a4", title: "Elektrický pátek", dateLabel: "pá 18. 12.", venue: "Hala Zlatá, Plzeň", href: "#", imageSrc: "/_dev/poster-4.svg" },
