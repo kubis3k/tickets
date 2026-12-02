@@ -17,6 +17,13 @@ describe("readLegalDoc (skutečné soubory)", () => {
     expect(doc.body.startsWith(">")).toBe(false);
   });
 
+  it("05_COOKIES.md: interní část pro vývoj se nezobrazí", () => {
+    const doc = readLegalDoc("05_COOKIES.md");
+    expect(doc.body).toContain("## Část A");
+    expect(doc.body).not.toMatch(/pro vývoj/i);
+    expect(doc.body).not.toContain("### Lišta");
+  });
+
   it("odmítne soubor mimo whitelist", () => {
     expect(() => readLegalDoc("../../.env" as LegalFile)).toThrow();
   });

@@ -43,8 +43,21 @@ export function parseLegalDoc(raw: string): LegalDoc {
     title,
     version: versionMatch ? versionMatch[1]! : null,
     effectiveFrom,
-    body: lines.slice(i).join("\n").trim(),
+    body: stripInternalSections(lines.slice(i)).join("\n").trim(),
   };
+}
+
+/** Sekce `## … pro vývoj` jsou interní zadání pro vývojáře, na veřejný web nepatří. */
+const INTERNAL_SECTION = /^##\s+.*pro\s+vývoj/i;
+
+function stripInternalSections(lines: string[]): string[] {
+  const out: string[] = [];
+  let skipping = false;
+  for (const line of lines) {
+    if (/^##\s/.test(line)) skipping = INTERNAL_SECTION.test(line);
+    if (!skipping) out.push(line);
+  }
+  return out;
 }
 
 export function readLegalDoc(file: LegalFile): LegalDoc {

@@ -26,6 +26,7 @@ export const cs = {
       terms: "Obchodní podmínky",
       privacy: "Ochrana osobních údajů",
       cookies: "Cookies",
+      cookiesTitle: "Zásady cookies",
       contact: "Kontakt",
     },
   },
