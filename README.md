@@ -1,4 +1,4 @@
-# GlobaalTicket (pracovní název)
+# Livedrop
 
 Ticketingový systém pro 3Lwave / Northevents a partnery na pozvánku: prodej vstupenek přes Stripe Connect, QR check-in, daňové doklady, Meta CAPI. Název a doména produktu žijí jen v `lib/config/brand.ts` (název ještě není finální). Produkční doména je `tickets.3lwave.cz`.
 
