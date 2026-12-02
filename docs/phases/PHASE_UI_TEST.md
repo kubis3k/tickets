@@ -10,7 +10,7 @@ Potřebuješ: prohlížeč s DevTools (F12), mobil nebo v DevTools režim zaří
 - [ ] Klikni na každý odkaz v patičce: Obchodní podmínky, Ochrana osobních údajů, Cookies, Kontakt, Pro pořadatele. Očekávané: žádný nevede na 404.
 - [ ] `PREVIEW/moje-vstupenky`. Očekávané: stránka s textem „Brzy".
 - [ ] `PREVIEW/kontakt`. Očekávané: „Bude doplněno" (kontakt provozovatele je zatím placeholder).
-- [ ] `PREVIEW/obchodni-podminky` a `/ochrana-osobnich-udaju`. Očekávané: viditelná verze a štítek „Návrh".
+- [ ] `PREVIEW/obchodni-podminky` a `/ochrana-udaju`. Očekávané: viditelná verze a štítek „Návrh".
 - [ ] `PREVIEW/cookies`. Očekávané: text pro návštěvníky, žádná poznámka „pro vývoj".
 - [ ] Fonty: F12 → Network, obnov stránku (Ctrl+R), do filtru napiš `fonts.googleapis`. Očekávané: žádný požadavek. Nadpisy jsou úzké tučné (Barlow), běžný text Inter.
 
@@ -21,7 +21,8 @@ Potřebuješ: prohlížeč s DevTools (F12), mobil nebo v DevTools režim zaří
 - [ ] Zadej e-mail existujícího uživatele, odešli odkaz. Očekávané: obrazovka „Zkontroluj e-mail" s tvojí adresou; „Poslat znovu" je neaktivní a aktivní se až po 60 s.
 - [ ] Otevři `PREVIEW/login?error=expired`, `?error=callback`, `?error=no_account`. Očekávané: u každého jiná srozumitelná hláška. `?error=xyz` ukáže obecnou hlášku.
 - [ ] Použij odkaz z e-mailu podruhé (nebo starý). Očekávané: „Odkaz vypršel", nabídka poslat nový.
-- [ ] Přihlas se heslem účtem bez přístupu do žádné organizace. Očekávané: `no_account` hláška, nejsi přihlášen/a.
+- [ ] Přihlas se heslem účtem, který existuje jen jako přihlašovací účet bez řádku v tabulce `users` (např. zákazník). Očekávané: hláška „Tenhle e-mail nemá přístup do administrace", nejsi přihlášen/a. (Uživatel s řádkem v `users`, ale bez členství v organizaci, se přihlásí a na `/admin` uvidí hlášku „Nemáte přístup k žádné organizaci".)
+- [ ] Otevři odkaz z e-mailu v jiném prohlížeči než tam, kde jsi o něj žádal/a (nebo v prohlížeči uvnitř Instagramu). Očekávané: přesměrování na `/login?error=expired` s hláškou „Odkaz vypršel nebo už byl použit".
 - [ ] Po každém úspěšném přihlášení (odkaz i heslo) Očekávané: nikdy nezůstaneš na `/`; skončíš v adminu nebo na `/scan` podle role.
 
 ## 3. Admin: owner (desktop šířka 1440 a mobil 390)
@@ -61,6 +62,7 @@ Potřebuješ: prohlížeč s DevTools (F12), mobil nebo v DevTools režim zaří
 ## 9. Pro vývojáře (lokálně)
 
 - [ ] `E2E=1 pnpm e2e` s testovacím Supabase: invite-flow projde, včetně kliknutí na „Přihlásit heslem".
+- [ ] UI e2e bez databáze (stačí běžící `next dev`): `E2E=1 E2E_PORT=3100 pnpm exec playwright test e2e/ui-foundation.spec.ts` (15 testů; test přihlášeného ownera se bez testovacího Supabase přeskočí).
 - [ ] Screenshoty: `E2E=1 SCREENSHOTS=1 pnpm exec playwright test e2e/screenshots.spec.ts` (výstup v `docs/phases/ui-screens/`).
 
 ## Co zkusit rozbít

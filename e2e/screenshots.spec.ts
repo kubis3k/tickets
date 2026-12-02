@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test, type Page } from "@playwright/test";
+import { cs } from "../lib/i18n/cs";
 
 // Screenshoty pro PR (fáze UI). Spouští se jen vědomě: SCREENSHOTS=1.
 test.skip(process.env.SCREENSHOTS !== "1", "SCREENSHOTS=1 zapíná focení obrazovek");
@@ -25,7 +26,6 @@ const shots: Shot[] = [
   { name: "home", path: "/", mode: "full" },
   { name: "login", path: "/login", mode: "full" },
   { name: "login-error", path: "/login?error=expired", mode: "full" },
-  { name: "check-email", path: "/_dev/ui#check-email", mode: "element", selector: "#check-email" },
   { name: "admin", path: "/_dev/ui/admin", mode: "viewport" },
   { name: "terms", path: "/obchodni-podminky", mode: "viewport" },
   { name: "scan", path: "/_dev/ui/scan", mode: "full" },
@@ -56,6 +56,16 @@ for (const vp of viewports) {
         }
       });
     }
+
+    // Skutečný stav /login po odeslání odkazu (akce vrací vždy stejnou odpověď).
+    test("check-email", async ({ page }) => {
+      await page.goto("/login", { waitUntil: "networkidle" });
+      await page.locator("#ml-email").fill("jana@example.com");
+      await page.getByRole("button", { name: cs.auth.sendMagicLink }).click();
+      await page.getByTestId("check-email").waitFor();
+      await prepare(page);
+      await page.screenshot({ path: join(dir, "check-email.png"), fullPage: true });
+    });
 
     if (vp.name === "390") {
       test("admin-more", async ({ page }) => {
