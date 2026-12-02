@@ -12,6 +12,7 @@ function repo(admin: boolean, memberships: MembershipRef[]): AuthRepo {
     listMemberships: async () => memberships,
     isDoorForEvent: async () => false,
     getEventOrg: async () => null,
+    findCustomer: async () => null,
   };
 }
 

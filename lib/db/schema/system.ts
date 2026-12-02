@@ -53,3 +53,21 @@ export const jobs = pgTable(
     check("jobs_attempts_nonneg", sql`${t.attempts} >= 0`),
   ],
 ).enableRLS();
+
+/**
+ * Throttle veřejných auth akcí (registrace, přihlášení, obnova hesla, odeslané e-maily).
+ * `key` = sha256 hex (druh akce + e-mail nebo IP), nikdy čitelný e-mail ani IP.
+ * Jen server (Drizzle); anon/authenticated nemají žádná práva, RLS bez politik.
+ */
+export const authThrottle = pgTable(
+  "auth_throttle",
+  {
+    key: text("key").primaryKey(),
+    windowStart: tstz("window_start").notNull().defaultNow(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [
+    index("auth_throttle_window_start_idx").on(t.windowStart),
+    check("auth_throttle_count_nonneg", sql`${t.count} >= 0`),
+  ],
+).enableRLS();

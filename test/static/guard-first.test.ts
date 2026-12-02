@@ -16,7 +16,8 @@ import { describe, expect, it } from "vitest";
 const root = process.cwd();
 const SKIP_DIRS = new Set(["node_modules", ".next", ".git", ".claude", "coverage"]);
 const PUBLIC_MARKER = /\/\/\s*public:\s*\S/;
-const MAX_PUBLIC = 6;
+// 6 původních + zákaznický účet (registrace, přihlášení, zapomenuté heslo, verify) — plán ACC 2026-12-02
+const MAX_PUBLIC = 10;
 const ROUTE_CONFIG_EXPORTS = new Set(["dynamic", "runtime", "revalidate"]);
 /** Exporty guards.ts, které nejsou guardy. */
 const NOT_GUARDS = new Set(["createGuards", "PATHNAME_HEADER"]);
@@ -270,6 +271,8 @@ describe("guard-first: server actions a route handlery", () => {
       "requireAnyMembership",
       "requireAuthSession",
       "requireAuthenticated",
+      "requireCustomer",
+      "requireCustomerSession",
       "requireDoor",
       "requireOrgRole",
       "requireOrgRoleBySlug",

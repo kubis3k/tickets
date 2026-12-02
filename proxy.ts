@@ -1,16 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { loginUrl } from "@/lib/auth/redirect";
+import { unauthenticatedRedirect } from "@/lib/auth/proxy-rules";
 import { getClientEnv } from "@/lib/config/env.client";
 
 // Pozor: proxy NENÍ bezpečnostní hranice. Obnovuje session a odmítá nepřihlášené;
 // role a členství vynucují guardy (lib/auth/guards). Žádné DB dotazy.
-const PROTECTED_PREFIXES = ["/admin", "/scan"] as const;
+// Chráněné cesty (/admin, /scan, /ucet kromě veřejných podcest) v lib/auth/proxy-rules.ts.
 const PATHNAME_HEADER = "x-pathname"; // musí odpovídat lib/auth/guards.ts
-
-function isProtected(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
@@ -40,8 +36,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { data } = await supabase.auth.getClaims();
   const authenticated = typeof data?.claims.sub === "string" && data.claims.sub.length > 0;
 
-  if (!authenticated && isProtected(pathname)) {
-    const redirect = NextResponse.redirect(new URL(loginUrl(`${pathname}${search}`), request.url));
+  const target = authenticated ? null : unauthenticatedRedirect(pathname, search);
+  if (target) {
+    const redirect = NextResponse.redirect(new URL(target, request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   }

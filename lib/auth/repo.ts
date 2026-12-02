@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
+import { findCustomerByAuthUser, type CustomerAccount } from "@/lib/customers/accounts";
 import { getDb, type Db } from "@/lib/db/client";
 import {
   doorAssignments,
@@ -19,6 +20,8 @@ export interface AuthRepo {
   listMemberships(userId: string): Promise<MembershipRef[]>;
   isDoorForEvent(userId: string, eventId: string): Promise<boolean>;
   getEventOrg(eventId: string): Promise<{ organizationId: string } | null>;
+  /** Zákaznický profil auth uživatele (nedává žádný admin přístup). */
+  findCustomer(authUserId: string): Promise<CustomerAccount | null>;
 }
 
 export function createAuthRepo(db: Db): AuthRepo {
@@ -89,6 +92,10 @@ export function createAuthRepo(db: Db): AuthRepo {
         .where(eq(events.id, eventId))
         .limit(1);
       return row ?? null;
+    },
+
+    async findCustomer(authUserId) {
+      return findCustomerByAuthUser(db, authUserId);
     },
   };
 }

@@ -12,7 +12,7 @@ Tři produkty, tři uživatelé: **veřejný web** (kupující na mobilu), **po�
 ## Role
 | Role | Zařízení | Potřeba | Přístup |
 |---|---|---|---|
-| Kupující | mobil, často in-app prohlížeč Instagramu | rychle koupit, mít lístek po ruce | bez účtu, e-mail |
+| Kupující | mobil, často in-app prohlížeč Instagramu | rychle koupit, mít lístek po ruce | bez účtu, e-mail; volitelně zákaznický účet (e-mail + heslo) |
 | Owner | notebook i mobil | prodeje, úprava akce, peníze | heslo / magic link |
 | Staff | notebook | akce, objednávky, reporty | bez refundů a nastavení |
 | Door | vlastní mobil | sken, poznat problém | jen `/scan` |
@@ -27,11 +27,17 @@ Storefront musí fungovat v in-app prohlížeči IG (žádné popupy pro platbu)
 | `/{org}/{akce}` | Detail akce | plakát, hlavička, fakta, line-up, popis, výběr vstupenek, kód, Dobré vědět, sticky nákupní lišta | 2 |
 | `/checkout/{rezervace}` | Pokladna | odpočet 10 min, e-mail, jména, 18+, souhlasy, Payment Element | 2 |
 | `/objednavka/{id}` | Potvrzení a vstupenky | stav platby, QR, Wallet, PDF, doklad, převod, nabídka účtu; přístup podepsaným odkazem | 2–3 |
-| `/moje-vstupenky` | Účet zákazníka | vstupenky, magic link, bez hesla | 3 |
+| `/ucet` | Účet zákazníka | jméno, e-mail, vstupenky (prázdný stav „Vstupenky budou tady"), odhlášení, smazání účtu (potvrzení napsáním e-mailu); bez session → `/ucet/prihlaseni` | ACC (vstupenky 3) |
+| `/ucet/prihlaseni` | Přihlášení zákazníka | e-mail + heslo, odkazy Zapomenuté heslo a „Ještě nemáš účet? Zaregistruj se"; chyba vždy obecná | ACC |
+| `/ucet/registrace` | Registrace | jméno, e-mail, souhlas s VOP a zásadami (bez hesla, bez marketingového souhlasu) → „Zkontroluj e-mail" | ACC |
+| `/ucet/zapomenute-heslo` | Obnova hesla | e-mail → vždy „Zkontroluj e-mail" | ACC |
+| `/ucet/potvrzeni` | Potvrzení odkazu z e-mailu | mezikrok s tlačítkem (POST na `/ucet/potvrzeni/verify`), obecné upozornění + varování, je-li přihlášen jiný účet; registrace → `/ucet/nove-heslo?prvni=1` („vytvoř si heslo"), obnova → `/ucet/nove-heslo` | ACC |
+| `/ucet/nove-heslo` | Vytvoření / nové heslo | po potvrzení registrace (vytvoření hesla) nebo po odkazu pro obnovu; jen přihlášený zákazník; ostatní session se odhlásí | ACC |
+| `/moje-vstupenky` | — | přesměrování na `/ucet` | ACC |
 | `/vstupenka/prevzit/{token}` | Převzetí převodu | nový držitel potvrdí jméno, dostane QR | 3 |
 | `/obchodni-podminky`, `/ochrana-udaju`, `/cookies`, `/kontakt` | Právní | text z `docs/legal/` s verzí | 2 |
 
-Hlavička: logo, „Moje vstupenky". Patička: právní stránky, kontakt, „Pro pořadatele".
+Hlavička: logo, pilulka „Přihlásit" (nepřihlášený) / „Účet" (přihlášený) → `/ucet`. Patička: přihlášení zákazníka, právní stránky, kontakt, sloupec Pořadatel („Pro pořadatele", „Přihlášení pořadatele" → `/login`).
 
 ## Pořadatelský portál
 | Cesta | Obrazovka | Obsah | Fáze |
@@ -69,7 +75,14 @@ Instalovatelná PWA, Wake Lock, tmavé pozadí.
 
 ## Flow: po nákupu
 - Doručení: `/objednavka/{id}` („Máš to!", QR pod sebou, Wallet, PDF, doklad) + e-mail s PDF a dokladem; pod vstupenkami jedna nenásilná nabídka účtu; den před akcí transakční připomínka s QR a časem dveří.
-- Ztracená vstupenka: „Moje vstupenky" → e-mail → magic link → všechny objednávky na ten e-mail; neznámý e-mail → kontakt na pořadatele.
+- Ztracená vstupenka: „Účet" → přihlášení e-mailem a heslem (nebo obnova hesla) → všechny objednávky na ověřený e-mail (fáze 3); neznámý e-mail → kontakt na pořadatele.
+
+## Flow: zákaznický účet
+1. Registrace `/ucet/registrace` → vždy obrazovka „Zkontroluj e-mail" (neprozradí, zda účet existuje). Nový nebo nepotvrzený e-mail dostane potvrzovací odkaz, potvrzený existující e-mail (zákazník i člen týmu) e-mail „Účet už existuje → přihlásit / obnovit heslo".
+2. Odkaz z e-mailu → `/ucet/potvrzeni` (tlačítko „Potvrdit") → `/ucet/nove-heslo?prvni=1` „vytvoř si heslo" → `/ucet`. Do té doby má účet náhodné heslo, které nikdo nezná.
+3. Přihlášení `/ucet/prihlaseni`; nesprávné údaje i nepotvrzený e-mail = jedna obecná věta.
+4. Zapomenuté heslo → vždy „Zkontroluj e-mail" → odkaz → `/ucet/potvrzeni` → `/ucet/nove-heslo` → `/ucet`.
+5. Smazání účtu v `/ucet`: zákazníkovi se smaže přihlašovací účet; člen týmu jen odpojí zákaznický profil, týmový účet zůstane.
 - Převod (jen když akce povolí, do uzávěrky): Převést → jméno + e-mail → varování „Tvůj QR přestane platit" → nový držitel přes `/vstupenka/prevzit/{token}` → původní vidí „Převedeno na Jan N., datum"; po uzávěrce tlačítko šedé s větou do kdy.
 - Refund self-service není ve v1: „Napiš pořadateli" + pravidla z VOP; zrušená akce = e-mail všem + banner se stavem refundu.
 

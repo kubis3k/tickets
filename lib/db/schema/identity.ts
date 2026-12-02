@@ -136,5 +136,9 @@ export const customers = pgTable(
     marketingConsent: boolean("marketing_consent").notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("customers_email_idx").on(t.email)],
+  (t) => [
+    index("customers_email_idx").on(t.email),
+    // vyhledání účtu podle e-mailu bez ohledu na velikost písmen
+    index("customers_email_lower_idx").on(sql`lower(${t.email})`),
+  ],
 ).enableRLS();

@@ -2,9 +2,10 @@ import "server-only";
 import { headers } from "next/headers";
 import { forbidden, notFound, redirect } from "next/navigation";
 import { loginUrl } from "./redirect";
+import { customerLoginUrl } from "@/lib/customers/paths";
 import { getAuthRepo, type AuthRepo } from "./repo";
-import { getAuthSession, getSessionUser } from "./session";
-import type { EffectiveRole, OrgRef, OrgRole, SessionUser } from "./types";
+import { getAuthSession, getCustomerSession, getSessionUser } from "./session";
+import type { CustomerUser, EffectiveRole, OrgRef, OrgRole, SessionUser } from "./types";
 
 /** Hlavička, kterou nastavuje proxy.ts (cesta + query) pro `next` v přesměrování na login. */
 export const PATHNAME_HEADER = "x-pathname";
@@ -13,6 +14,8 @@ export type GuardDeps = {
   getRepo: () => AuthRepo;
   getSessionUser: () => Promise<SessionUser | null>;
   getAuthSession: () => Promise<SessionUser | null>;
+  /** Auth identita s potvrzeným e-mailem (bez kontroly `users`). */
+  getCustomerSession: () => Promise<SessionUser | null>;
   getCurrentPath: () => Promise<string | null>;
 };
 
@@ -109,6 +112,33 @@ export function createGuards(deps: GuardDeps) {
     forbidden();
   }
 
+  /**
+   * Zákaznický účet: potvrzený e-mail + řádek `customers` pro `sub`, jinak redirect na
+   * /ucet/prihlaseni?next=… . Nedává žádný admin přístup; `users` ani role se nekontrolují.
+   */
+  async function requireCustomer(): Promise<CustomerUser> {
+    const session = await deps.getCustomerSession();
+    if (!session) redirect(customerLoginUrl(await deps.getCurrentPath()));
+    const customer = await deps.getRepo().findCustomer(session.id);
+    if (!customer) redirect(customerLoginUrl(await deps.getCurrentPath()));
+    return {
+      id: session.id,
+      email: session.email,
+      customerId: customer.id,
+      name: customer.name,
+    };
+  }
+
+  /**
+   * Jakákoli přihlášená session (zákazník i člen týmu bez `customers`), jinak redirect na
+   * přihlášení zákazníka. Jen pro odhlášení ze storefrontu; nedává přístup k žádným datům.
+   */
+  async function requireCustomerSession(): Promise<SessionUser> {
+    const user = await deps.getAuthSession();
+    if (!user) redirect(customerLoginUrl(await deps.getCurrentPath()));
+    return user;
+  }
+
   return {
     requireAuthenticated,
     requireAuthSession,
@@ -117,6 +147,8 @@ export function createGuards(deps: GuardDeps) {
     requireOrgRole,
     requireOrgRoleBySlug,
     requireDoor,
+    requireCustomer,
+    requireCustomerSession,
   };
 }
 
@@ -134,6 +166,7 @@ const guards = createGuards({
   getRepo: getAuthRepo,
   getSessionUser,
   getAuthSession,
+  getCustomerSession,
   getCurrentPath: currentPath,
 });
 
@@ -144,3 +177,5 @@ export const requireAnyMembership = guards.requireAnyMembership;
 export const requireOrgRole = guards.requireOrgRole;
 export const requireOrgRoleBySlug = guards.requireOrgRoleBySlug;
 export const requireDoor = guards.requireDoor;
+export const requireCustomer = guards.requireCustomer;
+export const requireCustomerSession = guards.requireCustomerSession;

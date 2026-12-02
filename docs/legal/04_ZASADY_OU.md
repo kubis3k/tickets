@@ -26,8 +26,8 @@ Se žádostmi se můžete obrátit na kteréhokoli z nich. Provozovatel vaši ž
 | Novinky a nabídky pořadatele | e-mail, jméno, historie nákupů | souhlas (písm. a)), nebo u stávajících zákazníků oprávněný zájem podle § 7 odst. 3 zák. č. 480/2004 Sb. | pořadatel |
 | Měření reklamy (Meta Pixel, Conversions API) | identifikátory cookies, hash e-mailu a telefonu, IP adresa, údaje o nákupu | **souhlas** (cookies) | pořadatel společně s Meta Platforms Ireland Ltd. |
 | Statistika zdrojů návštěvnosti a promotérských odkazů | UTM parametry, kód promotéra, údaje o objednávce (bez identifikace osoby v reportech) | oprávněný zájem | pořadatel |
-| Zákaznický účet | e-mail, jméno, propojení s objednávkami | plnění smlouvy o účtu | provozovatel |
-| Zabezpečení a prevence podvodů | IP adresa, údaje o zařízení, logy | oprávněný zájem | provozovatel |
+| Zákaznický účet | e-mail, jméno, heslo (jen v nevratné hashované podobě u poskytovatele přihlašování Supabase), čas souhlasu s podmínkami a jejich verze, čas potvrzení e-mailu a posledního přihlášení, propojení s objednávkami **[NÁVRH – OVĚŘÍ PRÁVNÍK]** | plnění smlouvy o účtu | provozovatel |
+| Zabezpečení a prevence podvodů | IP adresa, údaje o zařízení, logy; ochrana proti opakovaným pokusům o přihlášení a odeslání e-mailů (jen nevratný otisk e-mailu nebo IP adresy; po uplynutí limitu, nejvýš 1 hodiny, se průběžně maže) **[NÁVRH – OVĚŘÍ PRÁVNÍK]** | oprávněný zájem | provozovatel |
 | Vyřízení reklamací a dotazů | komunikace, údaje o objednávce | plnění smlouvy, právní povinnost | provozovatel a pořadatel |
 
 **Čísla platebních karet nezpracováváme.** Platbu zpracovává společnost Stripe přímo pro pořadatele podle svých [zásad ochrany soukromí](https://stripe.com/privacy).
@@ -64,7 +64,7 @@ Máte právo podat stížnost u **Úřadu pro ochranu osobních údajů**, Pplk.
 | Záznamy o vstupu (skeny) | 90 dnů od akce |
 | Nedokončené objednávky (košík) | 30 dnů |
 | Marketingové souhlasy a údaje pro marketing | do odvolání souhlasu nebo odhlášení. U stávajících zákazníků nejdéle 3 roky od posledního nákupu |
-| Zákaznický účet | do zrušení účtu, nebo 3 roky neaktivity (s předchozím upozorněním) |
+| Zákaznický účet | do zrušení účtu, nebo 3 roky neaktivity (s předchozím upozorněním); v zálohách nejdéle 30 dnů po zrušení. Nepotvrzená registrace se maže po 7 dnech. Údaje o objednávkách se řídí řádkem Objednávky a vstupenky **[NÁVRH – OVĚŘÍ PRÁVNÍK]** |
 | Bezpečnostní logy | 6 měsíců |
 | Data v Meta | podle podmínek Meta, viz [odkaz] |
 

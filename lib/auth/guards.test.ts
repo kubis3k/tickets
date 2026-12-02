@@ -78,7 +78,22 @@ const repo: AuthRepo = {
       : eventId === EVENT_B
         ? { organizationId: "org-b" }
         : null,
+  findCustomer: async (authUserId) => {
+    const c = customerRows[authUserId];
+    return c ? { id: c, email: `${authUserId}@x.cz`, name: "Zákazník" } : null;
+  },
 };
+
+/** auth id → customers.id (řádky `customers`). `ownerA` je zároveň zákazník. */
+const customerRows: Record<string, string> = { cust: "c-1", ownerA: "c-2" };
+/** Auth identity: id → potvrzený e-mail? (getCustomerSession vrací jen potvrzené) */
+const authIdentities: Record<string, boolean> = {
+  cust: true,
+  custUnconfirmed: false,
+  ownerA: true,
+  staffA: true,
+};
+let customerSessionId: string | null = null;
 
 let sessionId: string | null = null;
 let path: string | null = null;
@@ -93,6 +108,10 @@ const guards = createGuards({
   },
   getAuthSession: async (): Promise<SessionUser | null> =>
     authOnly ? { id: authOnly.id, email: authOnly.email } : null,
+  getCustomerSession: async (): Promise<SessionUser | null> => {
+    if (!customerSessionId || !authIdentities[customerSessionId]) return null;
+    return { id: customerSessionId, email: `${customerSessionId}@x.cz` };
+  },
   getCurrentPath: async () => path,
 });
 
@@ -101,6 +120,7 @@ const as = (id: string | null) => {
 };
 
 beforeEach(() => {
+  customerSessionId = null;
   sessionId = null;
   path = null;
   authOnly = null;
@@ -133,7 +153,9 @@ describe("requireAuthenticated", () => {
 describe("requireAuthSession", () => {
   it("anonym → redirect na /login", async () => {
     path = "/invite/abc";
-    await expect(guards.requireAuthSession()).rejects.toThrow("REDIRECT:/login?next=%2Finvite%2Fabc");
+    await expect(guards.requireAuthSession()).rejects.toThrow(
+      "REDIRECT:/login?next=%2Finvite%2Fabc",
+    );
   });
   it("session bez řádku v users projde (jen identita, žádná role)", async () => {
     authOnly = { id: "ghost", email: "g@x.cz" };
@@ -218,9 +240,7 @@ describe("requireOrgRole / requireOrgRoleBySlug", () => {
   });
   it("org admin: člen jen org B na /admin/a → notFound i pro owner+staff", async () => {
     as("ownerB");
-    await expect(guards.requireOrgRoleBySlug("a", ["owner", "staff"])).rejects.toThrow(
-      "NOT_FOUND",
-    );
+    await expect(guards.requireOrgRoleBySlug("a", ["owner", "staff"])).rejects.toThrow("NOT_FOUND");
   });
 });
 
@@ -274,5 +294,77 @@ describe("requireAnyMembership", () => {
     await expect(guards.requireAnyMembership()).rejects.toThrow("FORBIDDEN");
     as(null);
     await expect(guards.requireAnyMembership()).rejects.toThrow("REDIRECT:");
+  });
+});
+
+describe("requireCustomer", () => {
+  const asCustomer = (id: string | null) => {
+    customerSessionId = id;
+    sessionId = id;
+  };
+
+  it("anonym → redirect na /ucet/prihlaseni s next jen do /ucet*", async () => {
+    path = "/ucet/nove-heslo";
+    await expect(guards.requireCustomer()).rejects.toThrow(
+      "REDIRECT:/ucet/prihlaseni?next=%2Fucet%2Fnove-heslo",
+    );
+    path = "/ucet";
+    await expect(guards.requireCustomer()).rejects.toThrow(/^REDIRECT:\/ucet\/prihlaseni$/);
+    path = "/admin/a";
+    await expect(guards.requireCustomer()).rejects.toThrow(/^REDIRECT:\/ucet\/prihlaseni$/);
+  });
+
+  it("zákazník s potvrzeným e-mailem a řádkem customers projde", async () => {
+    asCustomer("cust");
+    await expect(guards.requireCustomer()).resolves.toEqual({
+      id: "cust",
+      email: "cust@x.cz",
+      customerId: "c-1",
+      name: "Zákazník",
+    });
+  });
+
+  it("nepotvrzený e-mail neprojde", async () => {
+    customerRows.custUnconfirmed = "c-3";
+    asCustomer("custUnconfirmed");
+    await expect(guards.requireCustomer()).rejects.toThrow("REDIRECT:/ucet/prihlaseni");
+    delete customerRows.custUnconfirmed;
+  });
+
+  it("člen týmu bez řádku customers neprojde requireCustomer", async () => {
+    asCustomer("staffA");
+    await expect(guards.requireCustomer()).rejects.toThrow("REDIRECT:/ucet/prihlaseni");
+  });
+
+  it("člen týmu se zákaznickým účtem projde oběma guardy (stejná identita)", async () => {
+    asCustomer("ownerA");
+    await expect(guards.requireCustomer()).resolves.toMatchObject({ customerId: "c-2" });
+    await expect(guards.requireOrgRole("org-a", ["owner"])).resolves.toMatchObject({
+      role: "owner",
+    });
+  });
+
+  it("zákazník bez řádku v users neprojde žádným týmovým guardem", async () => {
+    asCustomer("cust");
+    await expect(guards.requireAuthenticated()).rejects.toThrow("REDIRECT:/login");
+    await expect(guards.requireAnyMembership()).rejects.toThrow("REDIRECT:/login");
+    await expect(guards.requirePlatformAdmin()).rejects.toThrow("REDIRECT:/login");
+    await expect(guards.requireOrgRole("org-a", ["owner", "staff", "door"])).rejects.toThrow(
+      "REDIRECT:/login",
+    );
+    await expect(guards.requireDoor(EVENT_A)).rejects.toThrow("REDIRECT:/login");
+  });
+});
+
+describe("requireCustomerSession", () => {
+  it("anonym → /ucet/prihlaseni", async () => {
+    await expect(guards.requireCustomerSession()).rejects.toThrow("REDIRECT:/ucet/prihlaseni");
+  });
+  it("jakákoli session projde (i člen týmu bez customers)", async () => {
+    authOnly = { id: "staffA", email: "sa@x.cz" };
+    await expect(guards.requireCustomerSession()).resolves.toEqual({
+      id: "staffA",
+      email: "sa@x.cz",
+    });
   });
 });

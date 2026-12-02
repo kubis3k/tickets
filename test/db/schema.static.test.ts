@@ -13,6 +13,7 @@ const PK_EXCEPTIONS: Record<string, string> = {
   memberships: "složený PK",
   door_assignments: "složený PK",
   invoice_sequences: "složený PK (organization_id, year)",
+  auth_throttle: "key = sha256 hex (text)",
 };
 
 const MONEY_NAME = /(^|_)(amount|price|total|subtotal|discount|gross|rounding|fee|fees|refunds|fee_base|fee_fixed|vat_amount|unit_price)$/;
@@ -24,7 +25,7 @@ describe("DB schema – statické invarianty", () => {
     const names = tables.map((t) => getTableConfig(t).name).sort();
     expect(names).toEqual(
       [
-        "abandoned_checkouts", "audit_log", "checkins", "customers", "door_assignments",
+        "abandoned_checkouts", "audit_log", "auth_throttle", "checkins", "customers", "door_assignments",
         "events", "inventory", "invitations", "invoice_lines", "invoice_sequences", "invoices", "jobs",
         "memberships", "order_items", "orders", "organizations", "platform_admins",
         "price_waves", "promo_codes", "refunds", "reservations", "settlements", "stripe_events",

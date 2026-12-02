@@ -73,6 +73,34 @@ describe("žádná veřejná registrace", () => {
   });
 });
 
+/** Jediná místa, kde server zakládá auth účty nebo generuje odkazy (Supabase signups jsou vypnuté). */
+const ACCOUNT_CREATION_ALLOWED = new Set([
+  "app/invite/[token]/actions.ts",
+  "lib/customers/auth-service.ts",
+  "lib/seed/auth-user.ts",
+  "scripts/seed.ts",
+]);
+
+describe("zakládání účtů a odkazů jen na povolených místech", () => {
+  const nonTest = sourceFiles.filter((f) => !isTest(f) && !rel(f).startsWith("e2e/"));
+
+  it("createUser( a generateLink( jen v allowlistu (pozvánka, zákaznické účty, seed)", () => {
+    const hits = nonTest
+      .filter((f) => /\.(createUser|generateLink)\s*\(/.test(readFileSync(f, "utf8")))
+      .map(rel);
+    expect(hits.filter((f) => !ACCOUNT_CREATION_ALLOWED.has(f))).toEqual([]);
+    expect(hits).toContain("lib/customers/auth-service.ts");
+  });
+
+  it("zákaznický účet vzniká nepotvrzený (email_confirm: false) a potvrzuje ho až odkaz", () => {
+    const text = readFileSync(join(root, "lib/customers/auth-service.ts"), "utf8");
+    // adaptér Supabase (volání přes rozhraní `deps.admin.createUser` sem nepatří)
+    const bodies = callBodies(text, "await admin.createUser");
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatch(/email_confirm:\s*false/);
+  });
+});
+
 describe("service role klíč", () => {
   it("je referencován jen v env.ts a supabase-admin.ts (a testech env)", () => {
     const hits = sourceFiles
