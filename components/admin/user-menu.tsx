@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { CircleUser, LogOut } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,9 +24,11 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={cs.admin.userMenuLabel}
-        className="flex min-h-11 max-w-56 items-center rounded-control px-3 text-sm text-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control px-2 text-sm text-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:max-w-56 sm:justify-start sm:px-3"
       >
-        <span className="truncate">{email}</span>
+        {/* Na mobilu jen ikona, e-mail by se překrýval s přepínačem organizace. */}
+        <CircleUser className="size-6 sm:hidden" aria-hidden="true" />
+        <span className="hidden truncate sm:inline">{email}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuLabel className="truncate text-muted">{email}</DropdownMenuLabel>

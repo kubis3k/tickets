@@ -27,7 +27,7 @@ export function OrgSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={cs.admin.switcherLabel}
-        className="flex min-h-11 max-w-64 items-center gap-2 rounded-control border border-line-strong bg-paper px-3 text-sm font-semibold text-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        className="flex min-h-11 min-w-0 max-w-64 items-center gap-2 rounded-control border border-line-strong bg-paper px-3 text-sm font-semibold text-ink outline-none hover:bg-canvas focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
         <span className="truncate">{current.name}</span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden="true" />

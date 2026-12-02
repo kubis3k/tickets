@@ -26,7 +26,7 @@ const shots: Shot[] = [
   { name: "login", path: "/login", mode: "full" },
   { name: "login-error", path: "/login?error=expired", mode: "full" },
   { name: "check-email", path: "/_dev/ui#check-email", mode: "element", selector: "#check-email" },
-  { name: "admin", path: "/_dev/ui/admin", mode: "full" },
+  { name: "admin", path: "/_dev/ui/admin", mode: "viewport" },
   { name: "terms", path: "/obchodni-podminky", mode: "viewport" },
   { name: "scan", path: "/_dev/ui/scan", mode: "full" },
   { name: "dev-ui", path: "/_dev/ui", mode: "full" },
