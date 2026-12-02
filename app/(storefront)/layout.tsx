@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Ticket } from "lucide-react";
+import { AccountMenu } from "@/components/storefront/account-menu";
 import { MainNav } from "@/components/storefront/main-nav";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
@@ -16,14 +16,14 @@ const columns = (organizersHref: string) =>
       title: t.footerTickets,
       links: [
         { href: "/#akce", label: t.navEvents },
-        { href: "/moje-vstupenky", label: t.myTickets },
+        { href: "/ucet/prihlaseni", label: cs.customer.footerLogin },
       ],
     },
     {
       title: t.footerOrganizer,
       links: [
         { href: organizersHref, label: t.forOrganizers },
-        { href: "/login", label: t.login },
+        { href: "/login", label: cs.customer.footerOrganizerLogin },
       ],
     },
     {
@@ -57,17 +57,7 @@ export default function StorefrontLayout({ children }: { children: ReactNode }) 
             ]}
           />
           <div className="flex items-center gap-2">
-            <Button
-              asChild
-              variant="secondary"
-              size="sm"
-              className="max-sm:size-11 max-sm:px-0 sm:has-[>svg]:px-4"
-            >
-              <Link href="/moje-vstupenky">
-                <Ticket aria-hidden="true" />
-                <span className="max-sm:sr-only">{t.myTickets}</span>
-              </Link>
-            </Button>
+            <AccountMenu />
             <Button asChild size="sm">
               <Link href="/#akce">{t.findEvent}</Link>
             </Button>

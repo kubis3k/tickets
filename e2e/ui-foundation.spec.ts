@@ -16,11 +16,11 @@ test.beforeAll(({}, info) => {
 });
 
 test.describe("storefront a právní stránky", () => {
-  test("/ má hlavičku s logem a Moje vstupenky", async ({ page }) => {
+  test("/ má hlavičku s logem a Přihlásit", async ({ page }) => {
     const res = await page.goto("/");
     expect(res?.status()).toBe(200);
     const header = page.locator("header").first();
-    await expect(header.getByRole("link", { name: cs.storefront.myTickets })).toBeVisible();
+    await expect(header.getByRole("link", { name: cs.customer.headerLogin })).toBeVisible();
     await expect(header.getByRole("link", { name: brand.name })).toBeVisible();
     await expect(header.getByRole("link", { name: cs.storefront.findEvent })).toBeVisible();
   });
