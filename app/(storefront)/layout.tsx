@@ -1,5 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Ticket } from "lucide-react";
+import { MainNav } from "@/components/storefront/main-nav";
+import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { brand } from "@/lib/config/brand";
 import { operator } from "@/lib/config/operator";
@@ -26,9 +29,13 @@ export default function StorefrontLayout({ children }: { children: ReactNode }) 
           <Link href="/" className="inline-flex min-h-11 items-center" aria-label={brand.name}>
             <Logo />
           </Link>
-          <Link href="/moje-vstupenky" className={linkClass}>
-            {t.myTickets}
-          </Link>
+          <MainNav label={t.mainNav} items={[{ href: "/", label: t.homeTitle }]} />
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/moje-vstupenky">
+              <Ticket aria-hidden="true" />
+              {t.myTickets}
+            </Link>
+          </Button>
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>

@@ -22,6 +22,7 @@ export const cs = {
     backToEvents: "Zpět na akce",
     contactTitle: "Kontakt",
     footerNav: "Patička",
+    mainNav: "Hlavní navigace",
     legal: {
       terms: "Obchodní podmínky",
       privacy: "Ochrana osobních údajů",
