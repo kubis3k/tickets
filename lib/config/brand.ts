@@ -15,8 +15,8 @@ export const brand: Brand = {
   domain: "livedrop.cz",
   logoPath: "/logo.svg",
   colors: {
-    primary: "#3D3DFF",
+    primary: "#8B00FF",
     primaryForeground: "#FFFFFF",
-    accent: "#F6F6F9",
+    accent: "#F7F7FC",
   },
 };

@@ -27,7 +27,7 @@ export function OnlineStatus() {
     >
       <span
         aria-hidden="true"
-        className={online ? "size-3 rounded-pill bg-lime" : "size-3 rounded-pill bg-danger"}
+        className={online ? "size-3 rounded-pill bg-success" : "size-3 rounded-pill bg-danger"}
       />
       {online ? cs.scanner.online : cs.scanner.offline}
     </span>

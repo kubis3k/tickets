@@ -115,7 +115,7 @@ test.describe("scanner náhled", () => {
     await page.goto("/_dev/ui/scan");
     await expect(page.getByRole("status").filter({ hasText: /Online|Offline/ })).toBeVisible();
     const bg = await page
-      .locator("div.bg-ink")
+      .locator("div.bg-night")
       .first()
       .evaluate((e) => getComputedStyle(e).backgroundColor);
     const [r = 255, g = 255, b = 255] = (bg.match(/\d+(\.\d+)?/g) ?? []).map(Number);

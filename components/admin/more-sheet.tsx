@@ -27,7 +27,7 @@ export function MoreSheet({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        className={cn(triggerClassName, anyActive ? "text-accent" : "text-ink")}
+        className={cn(triggerClassName, anyActive ? "bg-accent-soft text-accent" : "text-ink")}
         aria-current={anyActive ? "page" : undefined}
       >
         <Ellipsis className="size-6" aria-hidden="true" />
