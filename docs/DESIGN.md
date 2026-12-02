@@ -37,11 +37,11 @@ Kontrast textu min. 4,5 : 1 (hlídá `test/static/design-tokens.test.ts`). Barvy
 
 | Role | Font | Styl |
 |---|---|---|
-| Display (název akce, nadpisy sekcí, ceny, logo, čísla KPI) | **Inter** 800 (utilita `font-display`) | Bez versálek, řádkování 1,05, prostrkání -0,02 em |
+| Display (název akce, nadpisy sekcí, ceny, logo, čísla KPI) | **Space Grotesk** 700 (utilita `font-display`) | Bez versálek, řádkování 1,05, prostrkání -0,02 em |
 | UI a text | **Inter** 400/500/600/700 | Normální |
 
 Velikosti (mobil): název akce 40/1,05 · nadpis sekce 24–26 · cena 24–28 · CTA 14–16 · tělo 14–16 · popisky 12–13.
-Font přes `next/font/google` (self-hosted, žádné volání Google při načtení — GDPR).
+Hero nadpis 40 mobil / 64–72 desktop, nadpis sekce 40 / 48. Fonty přes `next/font/google` (self-hosted, žádné volání Google při načtení — GDPR).
 
 ## 4. Tvary, stíny a rozestupy
 
@@ -54,7 +54,7 @@ Font přes `next/font/google` (self-hosted, žádné volání Google při načte
 
 | Komponenta | Pravidla |
 |---|---|
-| **Logo** | Wordmark z `brand.name`, malá písmena (CSS `lowercase`), Inter 800, horní index = tečka/kroužek v `accent` (na tmavém `accent-night`). `aria-label` = `brand.name`. Bez čtverce a šipky |
+| **Logo** | Wordmark z `brand.name`, malá písmena (CSS `lowercase`), Space Grotesk 700, horní index = tečka/kroužek v `accent` (na tmavém `accent-night`). `aria-label` = `brand.name`. Bez čtverce a šipky |
 | **Tlačítko primární** | Pilulka, `accent`, bílý text 700 14, `shadow-glow`, min. výška 44 |
 | **Tlačítko sekundární** | Pilulka, bílé, okraj `line-strong`, text 500 |
 | **Plakát akce** | Poměr **4:5**, radius 18, `shadow-card`, vpravo dole kulatá bílá tlačítka Uložit / Sdílet (44 px) |
@@ -64,7 +64,15 @@ Font přes `next/font/google` (self-hosted, žádné volání Google při načte
 | **Karta vstupenky** | Název + popis + cena (display). Stavy: *vybraná* (okraj 2 px `accent`), *běžná* (`shadow-card`, bez okraje), *vyprodaná* (pozadí `canvas`, šedý text, štítek). Štítek „Další vlna X Kč" = `accent-soft` + text `accent`. Stepper 44 px, + aktivní = `accent` |
 | **Kód** | Sbalený řádek s čárkovaným okrajem „Máš kód od promotéra?" → po kliknutí input |
 | **Dobré vědět** | 3–4 řádky s ikonou v accent, lidský jazyk |
-| **Hlavička storefrontu** | Logo vlevo, navigace „Akce" uprostřed od `sm` (600 14, `muted`, aktivní `ink`), vpravo sekundární pilulka „Moje vstupenky" s ikonou Ticket. Bez přihlášení a bez přepínače režimu |
+| **Hlavička storefrontu** | Bílá, spodní linka `line`. Logo vlevo, navigace „Domů“ a „Akce“ uprostřed od `sm` (600 14, `muted`, aktivní `ink`), vpravo sekundární pilulka „Moje vstupenky“ s ikonou Ticket (pod `sm` jen ikona 44 px) a primární pilulka „Najít akci“ se září. Bez přihlášení a bez přepínače režimu |
+| **Hero** | Plná šířka, gradient zleva `hero-from` → `hero-via` → `hero-to` (jediná výjimka z plochých barev), tenké kruhy `paper` 15 % jen jako obrys (aria-hidden). Kontejner max 1120, dvě kolony: vlevo plakát 5:4 radius 28 (`poster-from` → `night`, obří písmeno značky 35 %, natočená bílá karta vpravo nahoře), vpravo eyebrow, nadpis display, text 18, dvě pilulky (bílá s `ink` + šipka; obrysová bílá 1,5 px). Pod `md` plakát skrytý, tlačítka na plnou šířku |
+| **Stat bar** | Bílá karta radius 24, `shadow-card`, přesahuje hero (-48 px), 3 sloupce oddělené linkou `line` (pod `md` vodorovně). Ikona 44 px v kruhu `accent-soft`, titulek 600 16 `ink`, popis 13 `muted` |
+| **Eyebrow** | Versálky, 12, 700, prostrkání 0,15 em, `accent` (v hero bílý na pilulce `paper` 15 % s okrajem 30 %) |
+| **Sekční hlavička** | Eyebrow, nadpis display 40/48 `ink`, vpravo `muted` text 15 (max 360) |
+| **Jak to funguje** | Panel `canvas` radius 32, padding 64, centrovaný eyebrow a nadpis, 3 bílé karty radius 20 (`shadow-card`): kruh `accent` 44 s bílou ikonou, číslo 01–03, titulek display 20, popis 15 `muted` |
+| **Banner pořadatele** | Hero gradient, radius 32, kruh vpravo, bílá pilulka s `ink` textem → kontakt (bez registrace pořadatelů) |
+| **Patička storefrontu** | `night`, bílé odkazy, nadpisy sloupců versálky `night-muted`, dole linka `paper` 10 % a © |
+| **Přihlášení** | Fialový čtverec 48 (radius 14, `shadow-glow`) s písmenem značky, nadpis display 32, karta radius 20 se `shadow-card-lg`. Disabled primární tlačítko: `line-strong` + `muted`, bez záře |
 | **Nákupní lišta** | Sticky dole, `ink`, radius nahoře 22, vlevo počet + cena (display, bílá), vpravo CTA `accent` s bílým textem |
 | **Formuláře** | Label nad inputem (600 13), input 48 px, radius 12, okraj `line-strong`, focus ring accent 2 px |
 | **Vstupenka (QR)** | Tmavá hlavička `ink` s „VSTUPENKA 1/2" a názvem display, QR na bílé, perforace (čárkovaná linka), mřížka údajů |

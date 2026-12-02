@@ -27,6 +27,10 @@ const TOKENS = [
   "night-raised",
   "night-muted",
   "accent-night",
+  "hero-from",
+  "hero-via",
+  "hero-to",
+  "poster-from",
 ] as const;
 
 function rootBlock(): string {
@@ -68,6 +72,7 @@ describe("design tokeny (app/globals.css)", () => {
     expect(hex("night-raised").toLowerCase()).toBe("#26123a");
     expect(hex("night-muted").toLowerCase()).toBe("#b9b0cc");
     expect(hex("accent-night").toLowerCase()).toBe("#b152ff");
+    expect(hex("hero-via").toLowerCase()).toBe("#8b00ff");
     expect(hex("success-bg").toLowerCase()).toBe("#e6f8d0");
     expect(hex("success-fg").toLowerCase()).toBe("#2f5a00");
   });
@@ -118,6 +123,10 @@ describe("design tokeny (app/globals.css)", () => {
     ["night-muted", "night-raised"],
     ["paper", "night-raised"],
     ["success", "night"],
+    ["paper", "hero-from"],
+    ["paper", "hero-via"],
+    ["paper", "hero-to"],
+    ["paper", "poster-from"],
   ];
 
   it.each(pairs)("kontrast %s na %s je alespoň 4,5 : 1", (fg, bg) => {
