@@ -77,6 +77,11 @@
 - [2026-12-02] [UI] Členové pod `settings/members`, stará `/members` přesměrovává; Promotéři = `promoters` (F5)
 - [2026-12-02] [UI] RESERVED_SLUGS rozšířené o české cesty storefrontu — prevence kolize s `/{org}`
 
+- [2026-12-02] [UI-gateup] Akcent #8B00FF (fialová) místo ultramarínu #3D3DFF; limetka zrušena, její roli přebírá `accent` (CTA na tmavé liště, štítky přes `accent-soft`, zvýrazněná KPI, tečka v logu); Online ve scanneru = `success` — restyle podle GateUP
+- [2026-12-02] [UI-gateup] Barlow Condensed pryč; `font-display` = Inter 800 bez versálek, řádkování 1,05, prostrkání -0,02 em — jeden font, čitelnější
+- [2026-12-02] [UI-gateup] Scanner má nové tokeny `night*` + `accent-night` (ne `.dark`); `accent-night` nikdy jako text na `night-raised` (4,49 : 1)
+- [2026-12-02] [UI-gateup] DESIGN.md: světlý základ + fialový akcent, tlačítka pilulka, stíny `shadow-card` a `shadow-glow` (místo zákazu stínů), nové logo (wordmark + tečka), hlavička storefrontu s „Moje vstupenky", scanner `night`
+
 # Odloženo
 - [F3] serverové zakládání zákaznických auth účtů — signups jsou vypnuté
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
@@ -87,3 +92,5 @@
 - [nyní ne] box office, refund self-service
 - [po v1] merchandise, AI prognóza prodejů, odečet rozpočtu na reklamu z výplaty (Stripe account debit)
 - [právní revize] doména `tickets.3lwave.cz` v docs/legal → sjednotit na livedrop.cz — texty mění jen právník
+- [UI-gateup] tmavý režim storefrontu a adminu včetně přepínače
+- [UI-gateup] kontrast okraje inputu 3:1 (WCAG 1.4.11) — `line-strong` na bílé je pod 3:1
