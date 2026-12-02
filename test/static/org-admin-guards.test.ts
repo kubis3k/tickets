@@ -97,3 +97,32 @@ describe("org admin: guardy stránek a layoutů", () => {
     expect(text).toContain("redirect(");
   });
 });
+
+describe("org admin: povolené soubory", () => {
+  const ALLOWED = /^(page|layout|actions|actions\.test|loading|not-found|error)\.tsx?$/;
+
+  it("pod [orgSlug] jsou jen page/layout/actions/loading/not-found/error", () => {
+    const bad = all.filter((f) => !ALLOWED.test(rel(f).split("/").pop()!)).map(rel);
+    expect(bad, "nový typ souboru musí dostat guard a být přidán do testu").toEqual([]);
+  });
+});
+
+describe("platform admin: guardy stránek a layoutů", () => {
+  const PLATFORM = join(root, "app", "(admin)", "admin", "platform");
+  const files = walk(PLATFORM).filter((f) => /\/(page|layout)\.tsx$/.test(rel(f)));
+  const firstPlatformGuard = (text: string): boolean =>
+    /export default async function \w+\([^)]*\)[^{]*\{\s*(?:const\s+[^=]+=\s*)?await requirePlatformAdmin\(\);/s.test(
+      text,
+    );
+
+  it("najde stránky a layout", () => {
+    expect(files.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(files.map((f) => [rel(f), f] as const))(
+    "%s: první příkaz je await requirePlatformAdmin()",
+    (_name, file) => {
+      expect(firstPlatformGuard(readFileSync(file, "utf8"))).toBe(true);
+    },
+  );
+});
