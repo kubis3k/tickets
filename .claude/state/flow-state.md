@@ -1,16 +1,15 @@
 # FLOW STATE — GlobaalTicket
 ## Projekt
 - fáze: UI (UI základ, docs/phases/PHASE_UI.md); fáze 0 sloučena v main (PR #1–#3)
-- branch: ui-foundation
+- branch: ui-gateup-style (fáze UI = PR #4 sloučen do main 2026-12-02)
 ## Aktuální úkol
-- cíl: UI základ — tokeny, fonty, komponenty, layouty storefront/admin/platform/scan, právní stránky, login UX, opravy z UX auditu; PR do main se screenshoty
-- tier: T4
-- zóna (T4): přístupy (app/login, app/auth/confirm/verify, redirect po přihlášení, layouty s guardy)
-- status: done (PR do main otevřen, čeká na merge člověkem)
+- cíl: vzhled podle GateUP (tickets.3lwave.cz) — fialový akcent #8B00FF, limetka zrušena, jen Inter (font-display = Inter 800), pilulková tlačítka + glow, karty se stínem, wordmark „livedrop•", storefront hlavička s navigací, scanner night* tokeny; logika beze změny
+- tier: T3 (jen vzhled)
+- status: review (PR do main)
 ## Checkpoint
-- poslední dokončený krok: fáze UI hotová; pr-reviewer APPROVE; 651 unit testů, UI e2e 15 passed / 1 skip (owner sekce potřebuje testovací Supabase)
+- poslední dokončený krok: architect plán → coder (6 commitů) → critic APPROVE (P3) → tester: UI e2e 15/1 skip, screenshoty 17 přegenerované; 662 unit testů, build OK
 - rozpracovaný soubor + řádek: —
-- další krok: fáze UI hotová, čeká na merge PR člověkem (Luigi po proklikání preview, scénář docs/phases/PHASE_UI_TEST.md); další: fáze 1 (docs/phases/PHASE_1.md zatím neexistuje). Připomínky z review opravit přes flow na branch ui-foundation.
+- další krok: PR ui-gateup-style → main; pak fáze 1 (docs/phases/PHASE_1.md zatím neexistuje). Odloženo: tmavý režim storefrontu/adminu, kontrast okraje inputu 3:1, P3 redundantní font-extrabold a doplnit páry ink/accent-soft, paper/night-surface do design-tokens testu.
 ## Plán (aktivní)
 0. [x] Dokumentace §1, §6 (faa8c8d); scout + architect plán (schválen automaticky)
 1. [x] Tokeny + fonty: globals.css hex tokeny, next/font Inter+Barlow, font-display, lib/design/contrast.ts + test/static/design-tokens.test.ts

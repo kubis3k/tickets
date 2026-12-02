@@ -4,7 +4,7 @@ Tři produkty, tři uživatelé: **veřejný web** (kupující na mobilu), **po�
 
 ## Principy
 1. Nákup do 60 s na mobilu: od detailu akce k zaplacení max. 2 obrazovky, bez registrace, Apple Pay / Google Pay první.
-2. Jedna hlavní akce na obrazovku (storefront: lime CTA na tmavé liště; admin: jedno primární tlačítko vpravo nahoře).
+2. Jedna hlavní akce na obrazovku (storefront: fialové CTA (accent) na tmavé liště; admin: jedno primární tlačítko vpravo nahoře).
 3. Stav vždy viditelný: zbývající čas rezervace, „Živě · aktualizováno HH:MM", online/offline + počet skenů ve frontě.
 4. Chyba = věta + jeden další krok, česky, bez kódů.
 5. Poctivý prodej: žádné falešné odpočty ani falešná vzácnost.
