@@ -22,6 +22,13 @@
       "when": 1796240860881,
       "tag": "0002_customer_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796306534656,
+      "tag": "0003_contracts_stripe_status",
+      "breakpoints": true
     }
   ]
 }

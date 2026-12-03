@@ -28,3 +28,5 @@ export const checkinResult = pgEnum("checkin_result", ["ok", "duplicate", "inval
 export const invoiceType = pgEnum("invoice_type", ["invoice", "credit_note", "commission_invoice"]);
 export const settlementStatus = pgEnum("settlement_status", ["open", "closed", "paid_out"]);
 export const jobStatus = pgEnum("job_status", ["pending", "running", "done", "failed"]);
+/** smlouvy pořadatele (PHASE_1 R6): rámcová smlouva a smlouva o zpracování OÚ */
+export const contractDocument = pgEnum("contract_document", ["framework", "dpa"]);

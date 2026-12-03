@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { authUsers } from "./auth";
 import { createdAt, tstz, updatedAt } from "./_helpers";
-import { orgRole } from "./enums";
+import { contractDocument, orgRole } from "./enums";
 
 /** Admin/staff/door účty. `id` = `auth.users.id`. */
 export const users = pgTable(
@@ -53,7 +53,8 @@ export const organizations = pgTable(
     vatPayer: boolean("vat_payer").notNull().default(false),
     invoicePrefix: text("invoice_prefix"),
     // platformní poplatek: bps z ceny po slevě + fixní část v haléřích
-    feeBps: integer("fee_bps").notNull().default(500),
+    // výchozí provize 10 % (DECISIONS 2026-11-27, PHASE_1 R7); existující org se nemění
+    feeBps: integer("fee_bps").notNull().default(1000),
     feeFixed: integer("fee_fixed").notNull().default(0),
     payoutDelayDays: integer("payout_delay_days").notNull().default(2),
     // branding
@@ -63,6 +64,14 @@ export const organizations = pgTable(
     stripeAccountId: text("stripe_account_id").unique(),
     stripeChargesEnabled: boolean("stripe_charges_enabled").notNull().default(false),
     stripePayoutsEnabled: boolean("stripe_payouts_enabled").notNull().default(false),
+    stripeDetailsSubmitted: boolean("stripe_details_submitted").notNull().default(false),
+    /** jen kódy polí z `requirements.currently_due`, žádná jiná data ze Stripe */
+    stripeRequirementsDue: text("stripe_requirements_due")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    stripeDisabledReason: text("stripe_disabled_reason"),
+    stripeSyncedAt: tstz("stripe_synced_at"),
     // tracking (CAPI token je odložen do F5)
     metaPixelId: text("meta_pixel_id"),
     createdAt: createdAt(),
@@ -140,5 +149,34 @@ export const customers = pgTable(
     index("customers_email_idx").on(t.email),
     // vyhledání účtu podle e-mailu bez ohledu na velikost písmen
     index("customers_email_lower_idx").on(sql`lower(${t.email})`),
+  ],
+).enableRLS();
+
+/**
+ * Elektronické přijetí smluv pořadatelem (PHASE_1 R6, legal §7). Append-only:
+ * aplikace jen vkládá, nikdy nemění ani nemaže. Verze = štítek + sha256 textu.
+ * `user_id` ON DELETE RESTRICT: důkaz přijetí nesmí zmizet se smazáním účtu.
+ */
+export const contractAcceptances = pgTable(
+  "contract_acceptances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "restrict" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    document: contractDocument("document").notNull(),
+    versionLabel: text("version_label").notNull(),
+    /** sha256 hex přijatého textu */
+    textSha256: text("text_sha256").notNull(),
+    acceptedAt: tstz("accepted_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("contract_acceptances_org_document_idx").on(t.organizationId, t.document, t.acceptedAt),
+    index("contract_acceptances_user_id_idx").on(t.userId),
+    check("contract_acceptances_sha256_hex", sql`${t.textSha256} ~ '^[0-9a-f]{64}$'`),
+    check("contract_acceptances_version_label_nonempty", sql`length(${t.versionLabel}) > 0`),
   ],
 ).enableRLS();

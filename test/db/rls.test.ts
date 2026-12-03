@@ -87,6 +87,10 @@ beforeAll(async () => {
     ('${U.ownerA}', '${orgA}', 'owner'), ('${U.staffA}', '${orgA}', 'staff'),
     ('${U.doorA}', '${orgA}', 'door'), ('${U.ownerB}', '${orgB}', 'owner')`);
   await exec(`INSERT INTO door_assignments (user_id, event_id) VALUES ('${U.doorA}', '${evA1}')`);
+  const sha = "0".repeat(64);
+  await exec(`INSERT INTO contract_acceptances (organization_id, user_id, document, version_label, text_sha256) VALUES
+    ('${orgA}', '${U.ownerA}', 'framework', '1.0', '${sha}'), ('${orgA}', '${U.ownerA}', 'dpa', '1.0', '${sha}'),
+    ('${orgB}', '${U.ownerB}', 'framework', '1.0', '${sha}')`);
   await exec(`INSERT INTO customers (email) VALUES ('zakaznik@x.cz')`);
   await exec(`INSERT INTO jobs (type) VALUES ('mail')`);
   await exec(`INSERT INTO stripe_events (id, type) VALUES ('evt_1', 'x')`);
@@ -121,8 +125,8 @@ async function count(uid: string | null, table: string, where = "true"): Promise
 }
 
 describe("RLS", () => {
-  it("DB má 29 tabulek, všechny s RLS", async () => {
-    expect(await publicTables()).toHaveLength(29);
+  it("DB má 30 tabulek, všechny s RLS", async () => {
+    expect(await publicTables()).toHaveLength(30);
     const res = await t.db.execute(
       sql`SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity`,
     );
@@ -163,6 +167,7 @@ describe("RLS", () => {
   it("ownerA: v tabulkách s organization_id 0 řádků org B, vlastní data vidí", async () => {
     const withData = [
       "venues", "events", "ticket_types", "promo_codes", "orders", "tickets", "checkins", "invoices", "refunds", "settlements",
+      "contract_acceptances",
     ];
     for (const { name, hasOrg } of await publicTables()) {
       if (!hasOrg || NO_ACCESS.includes(name)) continue;
@@ -212,6 +217,7 @@ describe("RLS", () => {
     for (const table of [
       "orders", "order_items", "invoices", "invoice_lines", "refunds", "settlements", "ticket_types",
       "promo_codes", "venues", "organizations", "inventory", "price_waves", "ticket_transfers", "reservations",
+      "contract_acceptances",
     ]) {
       expect(await count(U.doorA, table), table).toBe(0);
     }
@@ -256,6 +262,30 @@ describe("RLS", () => {
       ).rejects.toThrow();
     }
     expect(await count(U.admin, "orders")).toBe(3);
+  });
+
+  it("contract_acceptances: owner/staff vidí jen svou org, door a orphan nic, admin vše, zápis zakázán", async () => {
+    for (const uid of [U.ownerA, U.staffA]) {
+      expect(await count(uid, "contract_acceptances"), uid).toBe(2);
+      expect(await count(uid, "contract_acceptances", `organization_id = '${orgB}'`), uid).toBe(0);
+    }
+    expect(await count(U.ownerB, "contract_acceptances")).toBe(1);
+    expect(await count(U.doorA, "contract_acceptances")).toBe(0);
+    expect(await count(U.orphan, "contract_acceptances")).toBe(0);
+    expect(await count(null, "contract_acceptances")).toBe(0);
+    expect(await count(U.admin, "contract_acceptances")).toBe(3);
+    const sha = "1".repeat(64);
+    for (const stmt of [
+      `INSERT INTO contract_acceptances (organization_id, user_id, document, version_label, text_sha256)
+       VALUES ('${orgA}', '${U.ownerA}', 'dpa', '2.0', '${sha}')`,
+      `UPDATE contract_acceptances SET version_label = 'x'`,
+      `DELETE FROM contract_acceptances`,
+    ]) {
+      for (const uid of [U.ownerA, U.admin]) {
+        await expect(asUser(t.db, uid, (tx) => tx.execute(sql.raw(stmt))), `${uid} ${stmt}`).rejects.toThrow();
+      }
+    }
+    expect(await count(U.admin, "contract_acceptances")).toBe(3);
   });
 
   it("app.* funkce: anon nemá EXECUTE, authenticated ano", async () => {
