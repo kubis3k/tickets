@@ -81,3 +81,42 @@ for (const vp of viewports) {
     }
   });
 }
+
+// Fáze 1: administrace akcí a karta Stripe z náhledů s fake daty (/_dev/ui/events, bez DB).
+const phase1Shots: Shot[] = [
+  { name: "events-list", path: "/_dev/ui/events?view=list", mode: "full" },
+  { name: "events-list-drafts", path: "/_dev/ui/events?view=list&tab=drafts", mode: "full" },
+  { name: "event-overview", path: "/_dev/ui/events?view=overview", mode: "full" },
+  { name: "event-details", path: "/_dev/ui/events?view=details", mode: "full" },
+  { name: "event-tickets", path: "/_dev/ui/events?view=tickets", mode: "full" },
+  { name: "event-settings", path: "/_dev/ui/events?view=settings", mode: "full" },
+  { name: "event-review", path: "/_dev/ui/events?view=review", mode: "full" },
+  { name: "event-review-ready", path: "/_dev/ui/events?view=review-ready", mode: "full" },
+  { name: "stripe-none", path: "/_dev/ui/events?view=stripe&stripe=none", mode: "full" },
+  { name: "stripe-incomplete", path: "/_dev/ui/events?view=stripe&stripe=incomplete", mode: "full" },
+  { name: "stripe-pending", path: "/_dev/ui/events?view=stripe&stripe=pending", mode: "full" },
+  { name: "stripe-active", path: "/_dev/ui/events?view=stripe&stripe=active", mode: "full" },
+  { name: "stripe-restricted", path: "/_dev/ui/events?view=stripe&stripe=restricted", mode: "full" },
+];
+
+for (const vp of viewports) {
+  test.describe(`phase1 viewport ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+    // Dev server sleduje celý projekt a zápis PNG do repa mu spouští HMR reload rozfocené stránky.
+    // `SCREENSHOTS_OUT` (složka mimo repo) tomu předejde, soubory se pak zkopírují do docs/.
+    const dir = join(process.env.SCREENSHOTS_OUT ?? join("docs", "phases", "phase1-screens"), vp.name);
+    test.beforeAll(() => mkdirSync(dir, { recursive: true }));
+
+    // Bez JavaScriptu: náhledy jsou čistě serverově vykreslené a dev server s HMR jinak stránku
+    // pořád přenačítá (screenshot by neproběhl). Overlay Next.js se bez JS nevykreslí.
+    test.use({ javaScriptEnabled: false });
+
+    for (const s of phase1Shots) {
+      test(s.name, async ({ page }) => {
+        await page.goto(s.path, { waitUntil: "load" });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: join(dir, `${s.name}.png`), fullPage: s.mode === "full" });
+      });
+    }
+  });
+}
