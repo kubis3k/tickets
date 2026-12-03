@@ -6,6 +6,10 @@ const m = vi.hoisted(() => ({
   createTicketType: vi.fn(),
   updateTicketType: vi.fn(),
   deleteTicketType: vi.fn(),
+  createWave: vi.fn(),
+  updateWave: vi.fn(),
+  deleteWave: vi.fn(),
+  reorderWaves: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -16,9 +20,23 @@ vi.mock("@/lib/inventory/capacity", () => ({
   updateTicketType: m.updateTicketType,
   deleteTicketType: m.deleteTicketType,
 }));
+vi.mock("@/lib/pricing/waves", () => ({
+  createWave: m.createWave,
+  updateWave: m.updateWave,
+  deleteWave: m.deleteWave,
+  reorderWaves: m.reorderWaves,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 
-import { createTicketTypeAction, deleteTicketTypeAction, updateTicketTypeAction } from "./actions";
+import {
+  createTicketTypeAction,
+  createWaveAction,
+  deleteTicketTypeAction,
+  deleteWaveAction,
+  reorderWavesAction,
+  updateTicketTypeAction,
+  updateWaveAction,
+} from "./actions";
 
 const GUARD_ORG = "3f9f1c1e-6a0e-4d6c-9a52-0b1f0a3c3333";
 const ACTOR = "3f9f1c1e-6a0e-4d6c-9a52-0b1f0a3c4444";
@@ -38,6 +56,12 @@ const form = (over: Record<string, string> = {}): FormData => {
   return f;
 };
 
+const waveForm = (over: Record<string, string> = {}): FormData => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ priceCzk: "499", startsAt: "2030-01-01T10:00", ...over })) f.set(k, v);
+  return f;
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   m.transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn("tx"));
@@ -52,6 +76,10 @@ describe("ticket type actions: guard první, door neprojde", () => {
     ["create", () => createTicketTypeAction("org", ID, {}, form())],
     ["update", () => updateTicketTypeAction("org", ID, {}, form())],
     ["delete", () => deleteTicketTypeAction("org", ID)],
+    ["createWave", () => createWaveAction("org", ID, {}, waveForm())],
+    ["updateWave", () => updateWaveAction("org", ID, {}, waveForm())],
+    ["deleteWave", () => deleteWaveAction("org", ID)],
+    ["reorderWaves", () => reorderWavesAction("org", { ticketTypeId: ID, waveIds: [ID] })],
   ])("%s → throw, bez transakce", async (_n, run) => {
     await expect(run()).rejects.toThrow("forbidden");
     expect(m.requireOrgRoleBySlug).toHaveBeenCalledWith("org", ["owner", "staff"]);
@@ -92,5 +120,35 @@ describe("ticket type actions: staff", () => {
     m.deleteTicketType.mockResolvedValue({ ok: false, reason: "promo_exclusive" });
     const r = await deleteTicketTypeAction("org", ID);
     expect(r).toEqual({ ok: false, error: expect.stringContaining("promo") });
+  });
+});
+
+describe("wave actions: staff", () => {
+  beforeEach(() => {
+    m.requireOrgRoleBySlug.mockResolvedValue({ user: { id: ACTOR }, org: { id: GUARD_ORG, slug: "org" }, role: "staff" });
+  });
+
+  it("createWave: cena v haléřích, orgId z guardu", async () => {
+    m.createWave.mockResolvedValue({ ok: true, id: ID });
+    expect((await createWaveAction("org", ID, {}, waveForm())).ok).toBe(true);
+    expect(m.createWave.mock.calls[0]?.[1]).toMatchObject({ orgId: GUARD_ORG, ticketTypeId: ID, input: { price: 49_900 } });
+  });
+
+  it("createWave: cena pod 15 Kč → chyba pole, bez transakce", async () => {
+    const r = await createWaveAction("org", ID, {}, waveForm({ priceCzk: "14,99" }));
+    expect(r.fieldErrors).toHaveProperty("priceCzk");
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
+  it("updateWave: wave_locked → věta", async () => {
+    m.updateWave.mockResolvedValue({ ok: false, reason: "wave_locked" });
+    const r = await updateWaveAction("org", ID, {}, waveForm());
+    expect(r.error).toBe("Cenu a začátek vlny nejde po prvním prodeji nebo rezervaci změnit.");
+  });
+
+  it("reorderWaves: duplicitní id → chyba bez transakce", async () => {
+    const r = await reorderWavesAction("org", { ticketTypeId: ID, waveIds: [ID, ID] });
+    expect(r.ok).toBe(false);
+    expect(m.transaction).not.toHaveBeenCalled();
   });
 });

@@ -611,6 +611,13 @@ export const cs = {
       ticketTypeInUse: "Kategorii s prodanými nebo rezervovanými vstupenkami nejde smazat.",
       ticketTypePromoExclusive:
         "Kategorii nejde smazat, protože je jedinou kategorií promo kódu. Nejdřív upravte promo kód.",
+      waveNotFound: "Cenová vlna nebyla nalezena.",
+      waveCapacityExceeds: (max: number) => `Kapacita vlny nemůže být větší než kapacita kategorie (${max}).`,
+      waveLocked: "Cenu a začátek vlny nejde po prvním prodeji nebo rezervaci změnit.",
+      waveCapacityBelowUsed: (used: number) =>
+        `Kapacitu vlny nejde snížit pod prodané a rezervované (${used}).`,
+      waveNotDeletable: "Vlnu s prodanými nebo rezervovanými vstupenkami nejde smazat.",
+      waveOrderInvalid: "Pořadí vln je neplatné. Obnovte stránku a zkuste to znovu.",
     },
   },
   scanner: {

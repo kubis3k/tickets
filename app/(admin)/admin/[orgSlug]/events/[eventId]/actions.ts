@@ -13,7 +13,9 @@ import {
   type UpdateTicketTypeResult,
 } from "@/lib/inventory/capacity";
 import { stringEntries, type MutationResult, type OrgFormState } from "@/lib/orgs/state";
+import { createWave, deleteWave, reorderWaves, updateWave } from "@/lib/pricing/waves";
 import { fieldErrors } from "@/lib/validation/form";
+import { priceWaveFormSchema, reorderWavesSchema } from "@/lib/validation/price-waves";
 import { ticketTypeFormSchema } from "@/lib/validation/ticket-types";
 
 /**
@@ -109,4 +111,92 @@ export async function deleteTicketTypeAction(slug: string, ticketTypeId: string)
   }
   revalidatePath(`/admin/${org.slug}/events`, "layout");
   return { ok: true, message: cs.eventAdmin.deleted };
+}
+
+// --- Cenové vlny (krok 9) ---
+
+export async function createWaveAction(
+  slug: string,
+  ticketTypeId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(ticketTypeId);
+  const values = stringEntries(formData);
+  const parsed = priceWaveFormSchema.safeParse(values);
+  if (!id.success) return { error: e.ticketTypeNotFound };
+  if (!parsed.success) return { error: e.invalidInput, fieldErrors: fieldErrors(parsed.error), values };
+
+  const result = await getDb().transaction((tx) =>
+    createWave(tx, { orgId: org.id, ticketTypeId: id.data, actorId: user.id, input: parsed.data }),
+  );
+  if (!result.ok) {
+    if (result.reason === "not_found") return { error: e.ticketTypeNotFound, values };
+    const message = e.waveCapacityExceeds(result.max);
+    return { error: message, fieldErrors: { capacity: message }, values };
+  }
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: cs.eventAdmin.saved };
+}
+
+export async function updateWaveAction(
+  slug: string,
+  waveId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(waveId);
+  const values = stringEntries(formData);
+  const parsed = priceWaveFormSchema.safeParse(values);
+  if (!id.success) return { error: e.waveNotFound };
+  if (!parsed.success) return { error: e.invalidInput, fieldErrors: fieldErrors(parsed.error), values };
+
+  const result = await getDb().transaction((tx) =>
+    updateWave(tx, { orgId: org.id, waveId: id.data, actorId: user.id, input: parsed.data }),
+  );
+  if (!result.ok) {
+    switch (result.reason) {
+      case "not_found":
+        return { error: e.waveNotFound, values };
+      case "wave_locked":
+        return { error: e.waveLocked, values };
+      case "wave_capacity_exceeds": {
+        const message = e.waveCapacityExceeds(result.max);
+        return { error: message, fieldErrors: { capacity: message }, values };
+      }
+      case "capacity_below_used": {
+        const message = e.waveCapacityBelowUsed(result.used);
+        return { error: message, fieldErrors: { capacity: message }, values };
+      }
+    }
+  }
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: result.changed ? cs.eventAdmin.saved : cs.eventAdmin.noChanges };
+}
+
+export async function deleteWaveAction(slug: string, waveId: string): Promise<MutationResult> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(waveId);
+  if (!id.success) return { ok: false, error: e.waveNotFound };
+
+  const result = await getDb().transaction((tx) => deleteWave(tx, { orgId: org.id, waveId: id.data, actorId: user.id }));
+  if (!result.ok) return { ok: false, error: result.reason === "not_found" ? e.waveNotFound : e.waveNotDeletable };
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: cs.eventAdmin.deleted };
+}
+
+export async function reorderWavesAction(
+  slug: string,
+  input: { ticketTypeId: string; waveIds: string[] },
+): Promise<MutationResult> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const parsed = reorderWavesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: e.waveOrderInvalid };
+
+  const result = await getDb().transaction((tx) => reorderWaves(tx, { orgId: org.id, actorId: user.id, input: parsed.data }));
+  if (!result.ok) return { ok: false, error: result.reason === "not_found" ? e.ticketTypeNotFound : e.waveOrderInvalid };
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: result.changed ? cs.eventAdmin.saved : cs.eventAdmin.noChanges };
 }
