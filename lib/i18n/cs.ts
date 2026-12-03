@@ -130,6 +130,7 @@ export const cs = {
       organization: "Organizace",
       members: "Členové",
       payments: "Platby",
+      contracts: "Smlouvy",
     },
     placeholder: {
       comingInPhase: (n: number) => `Tato sekce přijde ve fázi ${n}.`,
@@ -586,6 +587,30 @@ export const cs = {
       stripeFailed: "Stripe se nepodařilo zavolat. Zkuste to prosím za chvíli.",
       notConfigured: "Stripe není na tomto prostředí nastavený.",
       syncFailed: "Stav účtu se nepodařilo obnovit. Zkuste to prosím za chvíli.",
+    },
+  },
+  contracts: {
+    title: "Smlouvy",
+    intro: "Před zveřejněním první akce je potřeba přijmout rámcovou smlouvu a smlouvu o zpracování osobních údajů.",
+    documents: {
+      framework: "Rámcová smlouva",
+      dpa: "Smlouva o zpracování osobních údajů",
+    },
+    states: {
+      missing: "Nepřijato",
+      outdated: "Je potřeba přijmout novou verzi",
+      accepted: "Přijato",
+    },
+    version: (label: string) => `Verze: ${label}`,
+    acceptedAt: (date: string) => `Přijato ${date}`,
+    checkbox: "Přečetl(a) jsem obě smlouvy a jménem organizace je přijímám.",
+    submit: "Přijmout smlouvy",
+    accepted: "Smlouvy byly přijaty.",
+    allAccepted: "Obě smlouvy jsou přijaté v aktuálním znění.",
+    errors: {
+      mustConfirm: "Pro přijetí zaškrtněte souhlas se smlouvami.",
+      versionChanged: "Text smluv se mezitím změnil. Obnovte stránku a přečtěte si aktuální znění.",
+      notFound: "Organizace nebyla nalezena.",
     },
   },
   eventAdmin: {

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { type LegalFile, parseLegalDoc, readLegalDoc } from "./load";
+import {
+  ADMIN_LEGAL_FILES,
+  LEGAL_FILES,
+  type AdminLegalFile,
+  type LegalFile,
+  parseLegalDoc,
+  readAdminLegalRaw,
+  readLegalDoc,
+} from "./load";
 
 describe("readLegalDoc (skutečné soubory)", () => {
   it.each(["01_VOP_ZAKAZNICI.md", "04_ZASADY_OU.md"] as const)("%s: verze 0.1, bez data", (file) => {
@@ -36,5 +44,19 @@ describe("parseLegalDoc", () => {
   });
   it("placeholder [DATUM] → null", () => {
     expect(parseLegalDoc("# T\n\n> Verze 0.1, platná od [DATUM].\n\nx").effectiveFrom).toBeNull();
+  });
+});
+
+describe("smlouvy pořadatele jen pro admin", () => {
+  it("veřejný whitelist neobsahuje smlouvy pořadatele a readLegalDoc je odmítne", () => {
+    for (const f of ADMIN_LEGAL_FILES) {
+      expect(LEGAL_FILES as readonly string[]).not.toContain(f);
+      expect(() => readLegalDoc(f as unknown as LegalFile)).toThrow();
+    }
+  });
+  it("readAdminLegalRaw čte jen whitelist a normalizuje konce řádků", () => {
+    expect(readAdminLegalRaw("02_SMLOUVA_PORADATEL.md")).not.toMatch(/\r/);
+    expect(() => readAdminLegalRaw("01_VOP_ZAKAZNICI.md" as AdminLegalFile)).toThrow();
+    expect(() => readAdminLegalRaw("../../.env" as AdminLegalFile)).toThrow();
   });
 });

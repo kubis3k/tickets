@@ -51,6 +51,7 @@ describe("org admin: guardy stránek a layoutů", () => {
       "settings/page.tsx",
       "settings/members/page.tsx",
       "settings/payments/page.tsx",
+      "settings/contracts/page.tsx",
       "members/page.tsx",
     ]) {
       expect(names).toContain(p);
