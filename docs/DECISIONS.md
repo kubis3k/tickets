@@ -108,6 +108,7 @@
 - [2026-12-02] [UI-eventlook] Segmentový přepínač období, obnovení (`router.refresh()`) a „Živě · aktualizováno" (čas z renderu, Europe/Prague) jsou zatím bez dat; sparkline je prázdné SVG místo
 - [2026-12-02] [UI-eventlook] Plakát „Summer Opening — LOUDZ1" (21. 5. 2027, Letní kino Chomutov) je na přání uživatele hlavní ukázková akce v `/_dev/ui`. Soubory v `public/_dev/` jsou dostupné i v produkci (guard kryje jen stránku) — vědomě přijato, jde o propagační plakát veřejné akce; neveřejné podklady do `public/_dev` nedávat
 - [2026-12-02] [UI-eventlook] Segmentový přepínač má výšku 32–36 px (pod 44 px): sekundární ovládání na desktopu, na mobilu jde i šipkami klávesnice — výjimka z touch targetu, při datech přehodnotit
+- [2026-12-03] [UI] Doporučená akce Summer Opening — LOUDZ1 ze statické konfigurace `lib/config/featured-events.ts` na úvodní stránce (hero s plakátem + karta v sekci „Co se blíží"), dočasně do fáze s akcemi (DB, admin); plakát v `public/events/` (z `public/_dev`). Datum bez času, `ticketsUrl: null` → štítek „Předprodej brzy"
 
 # Odloženo
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
