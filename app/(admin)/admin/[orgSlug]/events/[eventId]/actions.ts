@@ -1,0 +1,112 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireOrgRoleBySlug } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import { cs } from "@/lib/i18n/cs";
+import {
+  createTicketType,
+  deleteTicketType,
+  updateTicketType,
+  type CreateTicketTypeResult,
+  type UpdateTicketTypeResult,
+} from "@/lib/inventory/capacity";
+import { stringEntries, type MutationResult, type OrgFormState } from "@/lib/orgs/state";
+import { fieldErrors } from "@/lib/validation/form";
+import { ticketTypeFormSchema } from "@/lib/validation/ticket-types";
+
+/**
+ * Server actions obsahu akce: kategorie (krok 8), cenové vlny (krok 9), promo kódy (krok 10).
+ * Guard owner/staff, Zod, `orgId` z guardu; id z argumentů se vždy ověřují proti organizaci.
+ */
+
+const e = cs.eventAdmin.errors;
+const EDIT_ROLES = ["owner", "staff"] as const;
+const idSchema = z.uuid();
+
+type Failure = Extract<CreateTicketTypeResult | UpdateTicketTypeResult, { ok: false }>;
+
+function failureState(result: Failure, values: Record<string, string>): OrgFormState {
+  switch (result.reason) {
+    case "not_found":
+      return { error: e.ticketTypeNotFound, values };
+    case "vat_locked":
+      return { error: e.vatLocked, fieldErrors: { vatPercent: e.vatLocked }, values };
+    case "exceeds_event_capacity": {
+      const message = e.exceedsEventCapacity(result.available);
+      return { error: message, fieldErrors: { totalCapacity: message }, values };
+    }
+    case "capacity_below_used": {
+      const message = e.capacityBelowUsed(result.used);
+      return { error: message, fieldErrors: { totalCapacity: message }, values };
+    }
+    case "capacity_below_wave": {
+      const message = e.capacityBelowWave(result.wave);
+      return { error: message, fieldErrors: { totalCapacity: message }, values };
+    }
+  }
+}
+
+export async function createTicketTypeAction(
+  slug: string,
+  eventId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(eventId);
+  const values = stringEntries(formData);
+  const parsed = ticketTypeFormSchema.safeParse(values);
+  if (!id.success) return { error: e.eventNotFound };
+  if (!parsed.success) return { error: e.invalidInput, fieldErrors: fieldErrors(parsed.error), values };
+
+  const result = await getDb().transaction((tx) =>
+    createTicketType(tx, { orgId: org.id, eventId: id.data, actorId: user.id, input: parsed.data }),
+  );
+  if (!result.ok) return result.reason === "not_found" ? { error: e.eventNotFound, values } : failureState(result, values);
+  revalidatePath(`/admin/${org.slug}/events/${id.data}`, "layout");
+  return { ok: true, message: cs.eventAdmin.saved };
+}
+
+export async function updateTicketTypeAction(
+  slug: string,
+  ticketTypeId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(ticketTypeId);
+  const values = stringEntries(formData);
+  const parsed = ticketTypeFormSchema.safeParse(values);
+  if (!id.success) return { error: e.ticketTypeNotFound };
+  if (!parsed.success) return { error: e.invalidInput, fieldErrors: fieldErrors(parsed.error), values };
+
+  const result = await getDb().transaction((tx) =>
+    updateTicketType(tx, { orgId: org.id, ticketTypeId: id.data, actorId: user.id, input: parsed.data }),
+  );
+  if (!result.ok) return failureState(result, values);
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: result.changed ? cs.eventAdmin.saved : cs.eventAdmin.noChanges };
+}
+
+export async function deleteTicketTypeAction(slug: string, ticketTypeId: string): Promise<MutationResult> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(ticketTypeId);
+  if (!id.success) return { ok: false, error: e.ticketTypeNotFound };
+
+  const result = await getDb().transaction((tx) =>
+    deleteTicketType(tx, { orgId: org.id, ticketTypeId: id.data, actorId: user.id }),
+  );
+  if (!result.ok) {
+    const error =
+      result.reason === "not_found"
+        ? e.ticketTypeNotFound
+        : result.reason === "promo_exclusive"
+          ? e.ticketTypePromoExclusive
+          : e.ticketTypeInUse;
+    return { ok: false, error };
+  }
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: cs.eventAdmin.deleted };
+}

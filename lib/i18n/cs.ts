@@ -600,6 +600,17 @@ export const cs = {
       eventNotDeletable: "Smazat jde jen koncept bez prodaných nebo rezervovaných vstupenek.",
       capacityBelowCategories: (sum: number) =>
         `Celková kapacita nemůže být menší než součet kapacit kategorií (${sum}).`,
+      ticketTypeNotFound: "Kategorie nebyla nalezena.",
+      exceedsEventCapacity: (available: number) =>
+        `Součet kapacit kategorií by překročil kapacitu akce (volných ${available}).`,
+      capacityBelowUsed: (used: number) =>
+        `Kapacitu nejde snížit pod prodané a rezervované (${used}).`,
+      capacityBelowWave: (wave: number) =>
+        `Kapacita kategorie nemůže být menší než kapacita její vlny (${wave}).`,
+      vatLocked: "Sazbu DPH nejde po prvním prodeji nebo rezervaci změnit.",
+      ticketTypeInUse: "Kategorii s prodanými nebo rezervovanými vstupenkami nejde smazat.",
+      ticketTypePromoExclusive:
+        "Kategorii nejde smazat, protože je jedinou kategorií promo kódu. Nejdřív upravte promo kód.",
     },
   },
   scanner: {
