@@ -4,12 +4,15 @@ import Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnvValidationError } from "@/lib/config/env";
 import {
+  DEFAULT_GATEWAY_OPTIONS,
   FAKE_WEBHOOK_SECRET,
+  WEBHOOK_GATEWAY_OPTIONS,
   STRIPE_API_VERSION,
   StripeSignatureError,
   createFakeStripeGateway,
   createStripeGateway,
   expressAccountParams,
+  stripeClientConfig,
   toAccountSnapshot,
 } from "./stripe";
 
@@ -39,6 +42,22 @@ describe("Stripe SDK a verze API", () => {
       dependencies: Record<string, string>;
     };
     expect(pkg.dependencies.stripe).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+});
+
+describe("stripeClientConfig", () => {
+  it("webhook: timeout ≤ 5 s a bez retry; admin: delší timeout s retry; vždy pevná apiVersion", () => {
+    const wh = stripeClientConfig(WEBHOOK_GATEWAY_OPTIONS);
+    expect(wh.timeout).toBeLessThanOrEqual(5_000);
+    expect(wh.maxNetworkRetries).toBe(0);
+    expect(wh.apiVersion).toBe(STRIPE_API_VERSION);
+    const admin = stripeClientConfig(DEFAULT_GATEWAY_OPTIONS);
+    expect(admin).toMatchObject({ timeout: 20_000, maxNetworkRetries: 2, apiVersion: STRIPE_API_VERSION });
+  });
+
+  it("webhook route používá WEBHOOK_GATEWAY_OPTIONS", () => {
+    const src = readFileSync(join(process.cwd(), "app/api/webhooks/stripe/connect/route.ts"), "utf8");
+    expect(src).toContain("createStripeGateway(WEBHOOK_GATEWAY_OPTIONS)");
   });
 });
 

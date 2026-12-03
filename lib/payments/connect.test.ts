@@ -1,13 +1,15 @@
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { auditLog, organizations } from "@/lib/db/schema";
 import { seedAppUser, seedOrg } from "@/test/db/fixtures";
 import { createTestDb } from "@/test/db/pglite";
 import {
   accountUiState,
+  applyAccountSnapshot,
   connectIdempotencyKey,
   createOnboardingLink,
   ensureConnectedAccount,
+  fetchAccountSnapshot,
   onboardingUrls,
   syncAccountStatus,
   type OrgStripeState,
@@ -156,6 +158,30 @@ describe("ensureConnectedAccount", () => {
     expect(gw.calls.createExpressAccount).toHaveLength(0);
   });
 
+  it("selže zápis do DB po accounts.create → loguje jen acct_ id a chybu propaguje", async () => {
+    const org = await seedOrg(t.db);
+    const actor = await seedAppUser(t.db, "own7@x.test", { orgId: org.id, role: "owner" });
+    const gw = createFakeStripeGateway();
+    const db = new Proxy(t.db, {
+      get(target, prop) {
+        if (prop === "transaction") return async () => Promise.reject(new Error("db down"));
+        const value: unknown = Reflect.get(target, prop);
+        return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      await expect(ensureConnectedAccount(db, gw, org.id, actor)).rejects.toThrow("db down");
+      expect(spy).toHaveBeenCalledTimes(1);
+      const args = spy.mock.calls[0] ?? [];
+      expect(args).toHaveLength(2);
+      expect(String(args[1])).toMatch(/^acct_[A-Za-z0-9]+$/);
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await getOrg(org.id)).stripeAccountId).toBeNull();
+  });
+
   it("chyba Stripe → nic se neuloží", async () => {
     const org = await seedOrg(t.db);
     const actor = await seedAppUser(t.db, "own4@x.test", { orgId: org.id, role: "owner" });
@@ -221,5 +247,40 @@ describe("syncAccountStatus", () => {
     const broken = createFakeStripeGateway({ fail: { retrieve: new Error("down") } });
     await expect(syncAccountStatus(t.db, broken, org.id, actor)).rejects.toThrow("down");
     expect((await getOrg(org.id)).stripeSyncedAt).toBeNull();
+  });
+
+  it("účet organizace se mezi načtením a zápisem změnil → nic se nezapíše", async () => {
+    const org = await seedOrg(t.db);
+    const actor = await seedAppUser(t.db, "own8@x.test", { orgId: org.id, role: "owner" });
+    const gw = createFakeStripeGateway();
+    const { accountId } = (await ensureConnectedAccount(t.db, gw, org.id, actor))!;
+    const fetched = await fetchAccountSnapshot(gw, accountId);
+    const other = await gw.createExpressAccount({ organizationId: "x", idempotencyKey: "jiny" });
+    await t.db.update(organizations).set({ stripeAccountId: other.id }).where(eq(organizations.id, org.id));
+
+    const res = await t.db.transaction((tx) => applyAccountSnapshot(tx, org.id, fetched, actor));
+    expect(res).toEqual({ ok: false, reason: "account_changed" });
+    expect((await getOrg(org.id)).stripeSyncedAt).toBeNull();
+    expect(await audits(org.id, "stripe.account_sync")).toHaveLength(0);
+  });
+
+  it("starší snapshot nepřepíše novější (souběh webhook + tlačítko)", async () => {
+    const org = await seedOrg(t.db);
+    const actor = await seedAppUser(t.db, "own9@x.test", { orgId: org.id, role: "owner" });
+    const gw = createFakeStripeGateway();
+    const { accountId } = (await ensureConnectedAccount(t.db, gw, org.id, actor))!;
+    const older = await fetchAccountSnapshot(gw, accountId, () => new Date("2030-01-01T10:00:00Z"));
+    gw.setAccount(accountId, { chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true, requirementsDue: [], disabledReason: null });
+    const newer = await fetchAccountSnapshot(gw, accountId, () => new Date("2030-01-01T10:00:01Z"));
+
+    expect(await t.db.transaction((tx) => applyAccountSnapshot(tx, org.id, newer, null))).toMatchObject({
+      ok: true, changed: true, stale: false, state: "active",
+    });
+    expect(await t.db.transaction((tx) => applyAccountSnapshot(tx, org.id, older, null))).toMatchObject({
+      ok: true, changed: false, stale: true, state: "active",
+    });
+    const o = await getOrg(org.id);
+    expect(o.stripeChargesEnabled).toBe(true);
+    expect(o.stripeSyncedAt?.toISOString()).toBe("2030-01-01T10:00:01.000Z");
   });
 });

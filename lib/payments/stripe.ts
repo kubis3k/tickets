@@ -97,18 +97,32 @@ export function expressAccountParams(organizationId: string): Stripe.AccountCrea
   };
 }
 
+export type GatewayOptions = { timeoutMs: number; maxNetworkRetries: number };
+
+/** Admin akce (owner čeká na odpověď, retry pomůže při výpadku sítě). */
+export const DEFAULT_GATEWAY_OPTIONS: GatewayOptions = { timeoutMs: 20_000, maxNetworkRetries: 2 };
+/**
+ * Webhook: krátký timeout a bez retry. Opakování zajistí Stripe redelivery (handler vrátí 500)
+ * a dlouhé čekání by drželo funkci i spojení do DB.
+ */
+export const WEBHOOK_GATEWAY_OPTIONS: GatewayOptions = { timeoutMs: 5_000, maxNetworkRetries: 0 };
+
+export function stripeClientConfig(options: GatewayOptions): Stripe.StripeConfig {
+  return {
+    apiVersion: STRIPE_API_VERSION,
+    maxNetworkRetries: options.maxNetworkRetries,
+    timeout: options.timeoutMs,
+    appInfo: { name: brand.name, url: `https://${brand.domain}` },
+  };
+}
+
 /**
  * Produkční gateway. Klíče se čtou až tady (ne při startu), takže build, testy i dev bez Stripe
  * fungují; bez klíčů vyhodí `EnvValidationError` jen s názvy proměnných.
  */
-export function createStripeGateway(): StripeGateway {
+export function createStripeGateway(options: GatewayOptions = DEFAULT_GATEWAY_OPTIONS): StripeGateway {
   const env = getStripeEnv();
-  const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-    apiVersion: STRIPE_API_VERSION,
-    maxNetworkRetries: 2,
-    timeout: 20_000,
-    appInfo: { name: brand.name, url: `https://${brand.domain}` },
-  });
+  const stripe = new Stripe(env.STRIPE_SECRET_KEY, stripeClientConfig(options));
 
   return {
     async createExpressAccount({ organizationId, idempotencyKey }) {

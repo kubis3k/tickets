@@ -75,8 +75,9 @@ describe("handleConnectWebhook", () => {
     expect(await eventRows("evt_dup_1")).toHaveLength(1);
   });
 
-  it("souběžné doručení téhož event.id → retrieve jen jednou", async () => {
-    const { gw, accountId } = await setup("wh3@x.test");
+  it("souběžné doručení téhož event.id → jedno zpracování, 1 řádek, nejvýš 1 audit", async () => {
+    const { org, gw, accountId } = await setup("wh3@x.test");
+    gw.setAccount(accountId, { chargesEnabled: true });
     const raw = body("evt_race_1", accountId);
     const sig = gw.signPayload(raw);
     const results = await Promise.all([
@@ -84,7 +85,39 @@ describe("handleConnectWebhook", () => {
       handleConnectWebhook(t.db, gw, raw, sig),
     ]);
     expect(results.map((r) => r.result).sort()).toEqual(["duplicate", "processed"]);
-    expect(gw.calls.retrieveAccount).toHaveLength(1);
+    // retrieve běží mimo tx před claimem, takže souběžná duplicita smí Stripe zavolat 2×
+    expect(gw.calls.retrieveAccount.length).toBeLessThanOrEqual(2);
+    expect(await eventRows("evt_race_1")).toHaveLength(1);
+    const audit = (await t.db.select().from(auditLog).where(eq(auditLog.organizationId, org.id))).filter(
+      (r) => r.action === "stripe.account_sync",
+    );
+    expect(audit).toHaveLength(1);
+  });
+
+  it("accounts.retrieve neběží uvnitř transakce", async () => {
+    const { gw, accountId } = await setup("wh9@x.test");
+    let inTx = false;
+    const db = new Proxy(t.db, {
+      get(target, prop) {
+        if (prop === "transaction") {
+          return async (fn: Parameters<typeof target.transaction>[0]) => {
+            inTx = true;
+            try {
+              return await target.transaction(fn);
+            } finally {
+              inTx = false;
+            }
+          };
+        }
+        const value: unknown = Reflect.get(target, prop);
+        return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+    const seen: boolean[] = [];
+    const spy = { ...gw, retrieveAccount: (id: string) => (seen.push(inTx), gw.retrieveAccount(id)) };
+    const raw = body("evt_notx_1", accountId);
+    expect(await handleConnectWebhook(db, spy, raw, gw.signPayload(raw))).toEqual({ status: 200, result: "processed" });
+    expect(seen).toEqual([false]);
   });
 
   it("špatný podpis, cizí secret i chybějící hlavička → 400 a nic nezapsáno", async () => {
@@ -128,16 +161,23 @@ describe("handleConnectWebhook", () => {
     expect((await getOrg(org.id)).stripeSyncedAt).not.toBeNull();
   });
 
-  it("neznámý účet → 200, událost se zaznamená jako zpracovaná, Stripe se nevolá", async () => {
+  it("neznámý účet → 200 bez zápisu do stripe_events, Stripe se nevolá; po uložení účtu jde zpracovat", async () => {
     const { gw } = await setup("wh7@x.test");
     const raw = body("evt_unknown_1", "acct_neznamy");
     expect(await handleConnectWebhook(t.db, gw, raw, gw.signPayload(raw))).toEqual({
       status: 200,
       result: "unknown_account",
     });
-    const [row] = await eventRows("evt_unknown_1");
-    expect(row?.processedAt).not.toBeNull();
+    expect(await eventRows("evt_unknown_1")).toHaveLength(0);
     expect(gw.calls.retrieveAccount).toHaveLength(0);
+
+    // stejná událost po commitnutí stripe_account_id (simulace pořadí webhook → zápis účtu)
+    const late = await setup("wh7b@x.test");
+    const raw2 = body("evt_unknown_2", late.accountId);
+    await t.db.update(organizations).set({ stripeAccountId: null }).where(eq(organizations.id, late.org.id));
+    expect((await handleConnectWebhook(t.db, late.gw, raw2, late.gw.signPayload(raw2))).result).toBe("unknown_account");
+    await t.db.update(organizations).set({ stripeAccountId: late.accountId }).where(eq(organizations.id, late.org.id));
+    expect((await handleConnectWebhook(t.db, late.gw, raw2, late.gw.signPayload(raw2))).result).toBe("processed");
   });
 
   it("jiný typ události nebo live událost → 200 bez zápisu", async () => {

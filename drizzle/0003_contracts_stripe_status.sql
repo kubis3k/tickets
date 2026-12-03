@@ -29,6 +29,8 @@ CREATE INDEX "contract_acceptances_user_id_idx" ON "contract_acceptances" USING 
 ALTER TABLE "events" ADD CONSTRAINT "events_published_by_users_id_fk" FOREIGN KEY ("published_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "events_published_by_idx" ON "events" USING btree ("published_by");--> statement-breakpoint
 CREATE INDEX "price_waves_ticket_type_id_sort_idx" ON "price_waves" USING btree ("ticket_type_id","sort");--> statement-breakpoint
+ALTER TABLE "price_waves" ADD CONSTRAINT "price_waves_price_range" CHECK ("price_waves"."price" BETWEEN 1500 AND 10000000);--> statement-breakpoint
+ALTER TABLE "promo_codes" ADD CONSTRAINT "promo_codes_fixed_max" CHECK ("promo_codes"."type" <> 'fixed' OR "promo_codes"."value" <= 10000000);--> statement-breakpoint
 -- contract_acceptances (PHASE_1 R6): append-only evidence přijetí smluv. Zápis jen server (Drizzle, vlastník tabulky).
 -- authenticated: jen SELECT pro owner/staff organizace a platform admina; door ani anon nic. Žádné INSERT/UPDATE/DELETE.
 REVOKE ALL ON public.contract_acceptances FROM anon, authenticated;

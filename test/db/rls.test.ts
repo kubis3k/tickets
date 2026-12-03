@@ -54,7 +54,7 @@ async function seedOrg(org: string, slug: string, events: string[]) {
     await exec(`INSERT INTO events (id, organization_id, slug, name, starts_at) VALUES ('${ev}', '${org}', 'e-${ev}', 'E', now())`);
     await exec(`INSERT INTO ticket_types (id, event_id, organization_id, name) VALUES ('${tt}', '${ev}', '${org}', 'GA')`);
     await exec(`INSERT INTO inventory (ticket_type_id, capacity) VALUES ('${tt}', 10)`);
-    await exec(`INSERT INTO price_waves (ticket_type_id, price, starts_at) VALUES ('${tt}', 100, now())`);
+    await exec(`INSERT INTO price_waves (ticket_type_id, price, starts_at) VALUES ('${tt}', 15000, now())`);
     await exec(`INSERT INTO promo_codes (event_id, organization_id, code, type, value) VALUES ('${ev}', '${org}', 'P', 'fixed', 100)`);
     await exec(`INSERT INTO reservations (id, event_id, session_id, items, expires_at) VALUES ('${res}', '${ev}', 's', '[]', now())`);
     await exec(`INSERT INTO abandoned_checkouts (reservation_id, email, expires_at) VALUES ('${res}', 'a@b.cz', now())`);

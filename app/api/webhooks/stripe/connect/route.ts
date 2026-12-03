@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db/client";
-import { createStripeGateway } from "@/lib/payments/stripe";
+import { createStripeGateway, WEBHOOK_GATEWAY_OPTIONS } from "@/lib/payments/stripe";
 import { handleConnectWebhook } from "@/lib/payments/stripe-events";
 
 /** Connect webhook Stripe. Podpis se ověřuje nad syrovým tělem; logika je v `lib/payments/stripe-events.ts`. */
@@ -9,7 +9,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const rawBody = await request.text();
   const outcome = await handleConnectWebhook(
     getDb(),
-    createStripeGateway(),
+    createStripeGateway(WEBHOOK_GATEWAY_OPTIONS),
     rawBody,
     request.headers.get("stripe-signature"),
   );

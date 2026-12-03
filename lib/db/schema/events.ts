@@ -136,6 +136,8 @@ export const priceWaves = pgTable(
     index("price_waves_ticket_type_id_idx").on(t.ticketTypeId),
     index("price_waves_ticket_type_id_sort_idx").on(t.ticketTypeId, t.sort),
     check("price_waves_price_nonneg", sql`${t.price} >= 0`),
+    // 15–100 000 Kč: minimum Stripe pro CZK, horní mez jako lib/validation (LIMITS.wavePrice*)
+    check("price_waves_price_range", sql`${t.price} BETWEEN 1500 AND 10000000`),
     check(
       "price_waves_sold_within_capacity",
       sql`${t.soldCount} >= 0 AND ${t.reservedCount} >= 0 AND (${t.capacity} IS NULL OR ${t.soldCount} + ${t.reservedCount} <= ${t.capacity})`,
@@ -181,6 +183,8 @@ export const promoCodes = pgTable(
       "promo_codes_value_valid",
       sql`(${t.type} = 'percent' AND ${t.value} > 0 AND ${t.value} <= 10000) OR (${t.type} = 'fixed' AND ${t.value} > 0)`,
     ),
+    // fixed sleva max 100 000 Kč (LIMITS.fixedDiscountMax)
+    check("promo_codes_fixed_max", sql`${t.type} <> 'fixed' OR ${t.value} <= 10000000`),
     check(
       "promo_codes_uses_valid",
       sql`${t.usedCount} >= 0 AND (${t.maxUses} IS NULL OR ${t.maxUses} >= 0)`,

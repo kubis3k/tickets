@@ -227,12 +227,12 @@ describe("migrace v PGlite", () => {
     const { tt } = await seedTicketType();
     const msg = await pgError(
       t.db.insert(priceWaves).values({
-        ticketTypeId: tt.id, price: 100, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 5,
+        ticketTypeId: tt.id, price: 15_000, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 5,
       }),
     );
     expect(msg).toMatch(/price_waves_sold_within_capacity/);
     await t.db.insert(priceWaves).values({
-      ticketTypeId: tt.id, price: 100, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 4,
+      ticketTypeId: tt.id, price: 15_000, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 4,
     });
   });
 
@@ -374,12 +374,27 @@ describe("migrace v PGlite", () => {
 
   it("0003: price_waves.sort default 0 a index (ticket_type_id, sort)", async () => {
     const { tt } = await seedTicketType();
-    const [w] = await t.db.insert(priceWaves).values({ ticketTypeId: tt.id, price: 100, startsAt: new Date() }).returning();
+    const [w] = await t.db.insert(priceWaves).values({ ticketTypeId: tt.id, price: 15_000, startsAt: new Date() }).returning();
     expect(w!.sort).toBe(0);
     const idx = await t.db.execute(
       sql`SELECT indexdef FROM pg_indexes WHERE indexname = ${"price_waves_ticket_type_id_sort_idx"}`,
     );
     expect(String((idx.rows[0] as { indexdef: string }).indexdef)).toMatch(/(ticket_type_id, sort)/);
+  });
+
+  it("0003: price_waves.price 1500–10 000 000 hal., fixed promo max 10 000 000 hal.", async () => {
+    const { tt, ev, org } = await seedTicketType();
+    const wave = (price: number) => t.db.insert(priceWaves).values({ ticketTypeId: tt.id, price, startsAt: new Date() });
+    expect(await pgError(wave(1499))).toMatch(/price_waves_price_range/);
+    expect(await pgError(wave(10_000_001))).toMatch(/price_waves_price_range/);
+    await wave(1500);
+    await wave(10_000_000);
+
+    const promo = (code: string, type: "fixed" | "percent", value: number) =>
+      t.db.insert(promoCodes).values({ eventId: ev.id, organizationId: org.id, code, type, value });
+    expect(await pgError(promo("FIXMAX1", "fixed", 10_000_001))).toMatch(/promo_codes_fixed_max/);
+    await promo("FIXMAX2", "fixed", 10_000_000);
+    await promo("PCTMAX", "percent", 10_000);
   });
 
   it("0003: contract_acceptances — CHECK sha256, enum dokumentu, FK RESTRICT, authenticated jen SELECT", async () => {

@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { recordAudit } from "@/lib/audit/record";
 import { organizations } from "@/lib/db/schema";
-import type { AnyDb } from "@/lib/db/types";
+import type { AnyDb, AnyTx } from "@/lib/db/types";
 import type { ConnectAccountSnapshot, StripeGateway } from "./stripe";
 
 /**
@@ -66,10 +66,26 @@ export async function ensureConnectedAccount(
     idempotencyKey: connectIdempotencyKey(orgId),
   });
 
+  try {
+    return await claimAccount(db, orgId, actorId, account.id);
+  } catch (error) {
+    // Účet u Stripe existuje, ale v DB není. Jen id účtu (žádné osobní údaje); další pokus
+    // dostane díky idempotency key stejný účet.
+    console.error("stripe connect: uložení účtu do DB selhalo", account.id);
+    throw error;
+  }
+}
+
+async function claimAccount(
+  db: AnyDb,
+  orgId: string,
+  actorId: string,
+  accountId: string,
+): Promise<EnsureAccountResult | null> {
   return db.transaction(async (tx) => {
     const [claimed] = await tx
       .update(organizations)
-      .set({ stripeAccountId: account.id, updatedAt: sql`now()` })
+      .set({ stripeAccountId: accountId, updatedAt: sql`now()` })
       .where(and(eq(organizations.id, orgId), isNull(organizations.stripeAccountId)))
       .returning({ id: organizations.id });
     if (claimed) {
@@ -79,9 +95,9 @@ export async function ensureConnectedAccount(
         action: "stripe.account_create",
         entity: "organization",
         entityId: orgId,
-        diff: { stripeAccountId: { from: null, to: account.id } },
+        diff: { stripeAccountId: { from: null, to: accountId } },
       });
-      return { accountId: account.id, created: true };
+      return { accountId: accountId, created: true };
     }
     const [current] = await tx
       .select({ stripeAccountId: organizations.stripeAccountId })
@@ -113,8 +129,8 @@ export async function createOnboardingLink(
 }
 
 export type SyncResult =
-  | { ok: true; changed: boolean; state: AccountUiState }
-  | { ok: false; reason: "no_account" };
+  | { ok: true; changed: boolean; state: AccountUiState; stale: boolean }
+  | { ok: false; reason: "no_account" | "account_changed" };
 
 type StatusFields = {
   stripeChargesEnabled: boolean;
@@ -137,11 +153,95 @@ function fromSnapshot(s: ConnectAccountSnapshot): StatusFields {
   };
 }
 
+/** Stav účtu načtený ze Stripe; `fetchedAt` = čas PŘED voláním (konzervativní pořadí snapshotů). */
+export type FetchedAccount = { accountId: string; snapshot: ConnectAccountSnapshot; fetchedAt: Date };
+
+/**
+ * Síťové volání `accounts.retrieve`. Volá se VŽDY mimo transakci, aby pomalý Stripe nedržel
+ * zámek řádku organizace ani spojení z poolu.
+ */
+export async function fetchAccountSnapshot(
+  gw: StripeGateway,
+  accountId: string,
+  now: () => Date = () => new Date(),
+): Promise<FetchedAccount> {
+  const fetchedAt = now();
+  const snapshot = await gw.retrieveAccount(accountId);
+  if (snapshot.id !== accountId) throw new Error("Stripe vrátil jiný účet, než byl požadován");
+  return { accountId, snapshot, fetchedAt };
+}
+
+/**
+ * Zapíše načtený stav. Volat UVNITŘ transakce: zamkne řádek organizace (`FOR UPDATE`), ověří, že
+ * `stripe_account_id` je pořád ten načtený (jinak nic nezapíše), a přeskočí snapshot starší než
+ * už uložený (`stripe_synced_at` = `fetchedAt` posledního zápisu), takže souběžná synchronizace
+ * (webhook + tlačítko) nepřepíše novější stav starším. Audit jen při změně; `actorId = null` = systém.
+ */
+export async function applyAccountSnapshot(
+  tx: AnyTx,
+  orgId: string,
+  fetched: FetchedAccount,
+  actorId: string | null,
+): Promise<SyncResult> {
+  const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId)).for("update");
+  if (!org?.stripeAccountId) return { ok: false, reason: "no_account" };
+  if (org.stripeAccountId !== fetched.accountId) return { ok: false, reason: "account_changed" };
+
+  const current: StatusFields = {
+    stripeChargesEnabled: org.stripeChargesEnabled,
+    stripePayoutsEnabled: org.stripePayoutsEnabled,
+    stripeDetailsSubmitted: org.stripeDetailsSubmitted,
+    stripeRequirementsDue: [...org.stripeRequirementsDue].sort(),
+    stripeDisabledReason: org.stripeDisabledReason,
+  };
+  if (org.stripeSyncedAt && org.stripeSyncedAt.getTime() > fetched.fetchedAt.getTime()) {
+    return {
+      ok: true,
+      changed: false,
+      stale: true,
+      state: accountUiState({ ...current, stripeAccountId: org.stripeAccountId }),
+    };
+  }
+
+  const next = fromSnapshot(fetched.snapshot);
+  const diff: Record<string, { from: unknown; to: unknown }> = {};
+  if (current.stripeChargesEnabled !== next.stripeChargesEnabled)
+    diff.chargesEnabled = { from: current.stripeChargesEnabled, to: next.stripeChargesEnabled };
+  if (current.stripePayoutsEnabled !== next.stripePayoutsEnabled)
+    diff.payoutsEnabled = { from: current.stripePayoutsEnabled, to: next.stripePayoutsEnabled };
+  if (current.stripeDetailsSubmitted !== next.stripeDetailsSubmitted)
+    diff.detailsSubmitted = { from: current.stripeDetailsSubmitted, to: next.stripeDetailsSubmitted };
+  if (!sameList(current.stripeRequirementsDue, next.stripeRequirementsDue))
+    diff.requirementsDue = { from: current.stripeRequirementsDue, to: next.stripeRequirementsDue };
+  if (current.stripeDisabledReason !== next.stripeDisabledReason)
+    diff.disabledReason = { from: current.stripeDisabledReason, to: next.stripeDisabledReason };
+
+  const changed = Object.keys(diff).length > 0;
+  await tx
+    .update(organizations)
+    .set({ ...next, stripeSyncedAt: fetched.fetchedAt, ...(changed ? { updatedAt: sql`now()` } : {}) })
+    .where(eq(organizations.id, orgId));
+  if (changed) {
+    await recordAudit(tx, {
+      actorId,
+      organizationId: orgId,
+      action: "stripe.account_sync",
+      entity: "organization",
+      entityId: orgId,
+      diff,
+    });
+  }
+  return {
+    ok: true,
+    changed,
+    stale: false,
+    state: accountUiState({ ...next, stripeAccountId: org.stripeAccountId }),
+  };
+}
+
 /**
  * Načte stav účtu ze Stripe (`accounts.retrieve`, payload události se nepoužívá) a uloží ho.
- * Řádek organizace se zamkne PŘED načtením, takže dvě souběžné synchronizace (webhook + tlačítko)
- * se serializují a pozdější zápis nikdy nepřepíše novější stav starším. Audit jen při změně;
- * `actorId = null` = systém (webhook). Volat s `db` i `tx` (uvnitř tx jde o savepoint).
+ * Pořadí: přečíst `stripe_account_id` → síť mimo tx → krátká tx s `FOR UPDATE` a zápisem.
  */
 export async function syncAccountStatus(
   db: AnyDb,
@@ -149,41 +249,13 @@ export async function syncAccountStatus(
   orgId: string,
   actorId: string | null,
 ): Promise<SyncResult> {
-  return db.transaction(async (tx) => {
-    const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId)).for("update");
-    if (!org?.stripeAccountId) return { ok: false as const, reason: "no_account" as const };
+  const [org] = await db
+    .select({ stripeAccountId: organizations.stripeAccountId })
+    .from(organizations)
+    .where(eq(organizations.id, orgId));
+  if (!org?.stripeAccountId) return { ok: false, reason: "no_account" };
 
-    const snapshot = await gw.retrieveAccount(org.stripeAccountId);
-    if (snapshot.id !== org.stripeAccountId) throw new Error("Stripe vrátil jiný účet, než byl požadován");
-    const next = fromSnapshot(snapshot);
-
-    const diff: Record<string, { from: unknown; to: unknown }> = {};
-    if (org.stripeChargesEnabled !== next.stripeChargesEnabled)
-      diff.chargesEnabled = { from: org.stripeChargesEnabled, to: next.stripeChargesEnabled };
-    if (org.stripePayoutsEnabled !== next.stripePayoutsEnabled)
-      diff.payoutsEnabled = { from: org.stripePayoutsEnabled, to: next.stripePayoutsEnabled };
-    if (org.stripeDetailsSubmitted !== next.stripeDetailsSubmitted)
-      diff.detailsSubmitted = { from: org.stripeDetailsSubmitted, to: next.stripeDetailsSubmitted };
-    if (!sameList([...org.stripeRequirementsDue].sort(), next.stripeRequirementsDue))
-      diff.requirementsDue = { from: org.stripeRequirementsDue, to: next.stripeRequirementsDue };
-    if (org.stripeDisabledReason !== next.stripeDisabledReason)
-      diff.disabledReason = { from: org.stripeDisabledReason, to: next.stripeDisabledReason };
-
-    const changed = Object.keys(diff).length > 0;
-    await tx
-      .update(organizations)
-      .set({ ...next, stripeSyncedAt: sql`now()`, ...(changed ? { updatedAt: sql`now()` } : {}) })
-      .where(eq(organizations.id, orgId));
-    if (changed) {
-      await recordAudit(tx, {
-        actorId,
-        organizationId: orgId,
-        action: "stripe.account_sync",
-        entity: "organization",
-        entityId: orgId,
-        diff,
-      });
-    }
-    return { ok: true as const, changed, state: accountUiState({ ...next, stripeAccountId: org.stripeAccountId }) };
-  });
+  const fetched = await fetchAccountSnapshot(gw, org.stripeAccountId);
+  return db.transaction((tx) => applyAccountSnapshot(tx, orgId, fetched, actorId));
 }
+

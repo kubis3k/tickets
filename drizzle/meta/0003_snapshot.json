@@ -1409,6 +1409,10 @@
           "name": "price_waves_price_nonneg",
           "value": "\"price_waves\".\"price\" >= 0"
         },
+        "price_waves_price_range": {
+          "name": "price_waves_price_range",
+          "value": "\"price_waves\".\"price\" BETWEEN 1500 AND 10000000"
+        },
         "price_waves_sold_within_capacity": {
           "name": "price_waves_sold_within_capacity",
           "value": "\"price_waves\".\"sold_count\" >= 0 AND \"price_waves\".\"reserved_count\" >= 0 AND (\"price_waves\".\"capacity\" IS NULL OR \"price_waves\".\"sold_count\" + \"price_waves\".\"reserved_count\" <= \"price_waves\".\"capacity\")"
@@ -1579,6 +1583,10 @@
         "promo_codes_value_valid": {
           "name": "promo_codes_value_valid",
           "value": "(\"promo_codes\".\"type\" = 'percent' AND \"promo_codes\".\"value\" > 0 AND \"promo_codes\".\"value\" <= 10000) OR (\"promo_codes\".\"type\" = 'fixed' AND \"promo_codes\".\"value\" > 0)"
+        },
+        "promo_codes_fixed_max": {
+          "name": "promo_codes_fixed_max",
+          "value": "\"promo_codes\".\"type\" <> 'fixed' OR \"promo_codes\".\"value\" <= 10000000"
         },
         "promo_codes_uses_valid": {
           "name": "promo_codes_uses_valid",
