@@ -1,27 +1,27 @@
 # FLOW STATE — GlobaalTicket
 ## Projekt
-- fáze: UI (UI základ, docs/phases/PHASE_UI.md); fáze 0 sloučena v main (PR #1–#3)
-- branch: ui-gateup-style (fáze UI = PR #4 sloučen do main 2026-12-02)
+- fáze: 1 (docs/phases/PHASE_1.md) hotová v PR #11, čeká na merge člověkem; další: fáze 2 (storefront, rezervace, checkout, webhooky)
+- branch: phase-1 (worktree .claude/worktrees/phase-1, trackuje origin/phase-1)
 ## Aktuální úkol
-- cíl: zákaznické účty s heslem a registrací (ACC), branch customer-accounts, plán schválen uživatelem 2026-12-02
-- tier: T4 (auth + migrace 0002_customer_accounts)
-- status: implementace hotová (kroky 1–17), čeká critic + security-auditor + PR
+- cíl: /phase 1 — Stripe Connect onboarding + akce, kategorie, vlny, promo
+- tier: T4 (peníze, kapacita, webhook, migrace 0003, auth)
+- status: review (PR do main)
 ## Checkpoint
-- poslední dokončený krok: 17 (lint/typecheck/770 unit/build OK, bez-DB e2e 21/21, screenshoty /ucet 390+1440)
+- poslední dokončený krok: 17 — money + security APPROVE (kroky 1–6, 7–13), opravy 68ea3de + e441105, tester 1202 testů, pr-reviewer opravy DoD
 - rozpracovaný soubor + řádek: —
-- další krok: security-auditor + critic review diffu main..customer-accounts; DB e2e (customer-account.spec „s testovací Supabase") proti testovací Supabase; migrace na produkci; PR
-## Plán (aktivní)
-0. [x] Dokumentace §1, §6 (faa8c8d); scout + architect plán (schválen automaticky)
-1. [x] Tokeny + fonty: globals.css hex tokeny, next/font Inter+Barlow, font-display, lib/design/contrast.ts + test/static/design-tokens.test.ts
-2. [x] Komponenty components/ui (button,input,label,card,badge,logo,empty-state,kpi-card,poster-card,event-grid) + zákaz shadcn šedých tříd
-3. [x] /_dev/ui: app/%5Fdev/ui, lib/config/dev-tools.ts (dev+preview ano, produkce 404)
-4. [x] Storefront layout, /, /moje-vstupenky, /kontakt, lib/config/operator.ts, RESERVED_SLUGS
-5. [x] Právní stránky: react-markdown+remark-gfm, lib/legal/load.ts, force-static
-6. [x] Admin shell (T4 sec): lib/admin/nav.ts, components/admin/*, placeholdery, settings/members + redirect, revalidatePath
-7. [x] Scanner kostra: tmavá, online-status (guard beze změny)
-8. [x] Kódy chyb auth (T4 sec): lib/auth/login-error.ts, verify 303 expired, callback expired/no_account, safeNext("/")→/admin
-9. [x] Login UX (T4 sec): magic link první, CheckEmail, Poslat znovu 60 s, e2e invite-flow selektory
-10. [x] Screenshoty (docs/phases/ui-screens) + PHASE_UI_TEST.md, critic, pr-reviewer, PR
+- další krok: fáze 1 hotová, další: fáze 2. Před merge: e2e event-create.spec.ts proti testovací Supabase + ruční scénář PHASE_1_TEST.md v preview; migrace 0003 poběží v produkčním buildu
+## Plán (aktivní) — kroky viz PHASE_1.md
+- [x] A: 1–3  - [x] B: 4–6 (+ audit)  - [x] C: 7–10  - [x] D: 11–13 (+ audit)
+- [x] E: 14–15 UI + seed  - [x] 16 tester + PHASE_1_TEST.md + screenshoty  - [x] 17 pr-reviewer + PR
+## Mapa poznání (F1)
+- lib/payments/{stripe,connect,requirements,stripe-events}.ts: gateway + fake, Express účet, sync stavu mimo tx, webhook
+- app/api/webhooks/stripe/connect/route.ts: Connect webhook (public výjimka č. 11)
+- lib/events/{service,publish,slug,venues,summary,status,tabs}.ts, lib/inventory/capacity.ts, lib/pricing/waves.ts (selectActiveWave), lib/promo/service.ts, lib/contracts/*, lib/storage/*
+- lib/money/{bps,promo}.ts: applyBps half-up, computePromoDiscount (největší zbytek)
+- lib/validation/{events,ticket-types,price-waves,promo-codes,form}.ts, lib/time/{prague,format}.ts
+- app/(admin)/admin/[orgSlug]/events/** + settings/{payments,contracts}; components/events/*, components/forms/*
+- drizzle/0003_contracts_stripe_status.sql: stav Stripe, contract_acceptances (RLS), sort vln, CHECK cen
+- /_dev/ui/events?view=… náhledy; e2e/event-create.spec.ts; docs/phases/phase1-screens
 ## Invarianty (aktivní)
 - neplatný Origin/Sec-Fetch-Site → nikdy verifyOtp, jen 303 /login?error=expired
 - text chyby jen z enumu v cs.ts, ?error= se nevypisuje, neznámý → callback

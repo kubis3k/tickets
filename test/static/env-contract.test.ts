@@ -37,6 +37,8 @@ describe("env kontrakt", () => {
     const text = read(".env.example");
     expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}/); // JWT
     expect(text).not.toMatch(/re_[A-Za-z0-9]{20,}/); // Resend klíč
+    expect(text).not.toMatch(/(sk|rk)_(live|test)_[A-Za-z0-9]{8,}/); // Stripe secret / restricted key
+    expect(text).not.toMatch(/whsec_[A-Za-z0-9]{8,}/); // Stripe webhook secret
     expect(text).not.toMatch(/postgres(ql)?:\/\/[^:\s]+:(?!\s|<|\[|password|xxx|\*)[^@\s]{8,}@/i);
   });
 

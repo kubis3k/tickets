@@ -25,7 +25,7 @@ describe("DB schema – statické invarianty", () => {
     const names = tables.map((t) => getTableConfig(t).name).sort();
     expect(names).toEqual(
       [
-        "abandoned_checkouts", "audit_log", "auth_throttle", "checkins", "customers", "door_assignments",
+        "abandoned_checkouts", "audit_log", "auth_throttle", "checkins", "contract_acceptances", "customers", "door_assignments",
         "events", "inventory", "invitations", "invoice_lines", "invoice_sequences", "invoices", "jobs",
         "memberships", "order_items", "orders", "organizations", "platform_admins",
         "price_waves", "promo_codes", "refunds", "reservations", "settlements", "stripe_events",

@@ -5,6 +5,17 @@ import { parseEnv, skipValidation, type EnvSource } from "./env.shared";
 export { EnvValidationError } from "./env.shared";
 export { clientEnv, getClientEnv, type ClientEnv } from "./env.client";
 
+/** Prázdná hodnota (např. zkopírované `.env.example`) = proměnná není nastavená. */
+const emptyToUndefined = (value: unknown): unknown => (value === "" ? undefined : value);
+
+/**
+ * Stripe klíče: jen test mode až do F7 (SPEC §12). `sk_live_` / `rk_live_` validace odmítne.
+ * Proměnné jsou volitelné, aby build, testy a dev bez Stripe fungovaly; povinné jsou až při
+ * vytvoření gateway (`getStripeEnv`).
+ */
+export const STRIPE_TEST_SECRET_KEY = /^(sk|rk)_test_[A-Za-z0-9]+$/;
+export const STRIPE_WEBHOOK_SECRET = /^whsec_\S+$/;
+
 const serverSchema = z
   .object({
     DATABASE_URL: z.string().min(1),
@@ -16,6 +27,8 @@ const serverSchema = z
     PLATFORM_ADMIN_EMAIL: z.string().email(),
     SEED_ADMIN_PASSWORD: z.string().min(1).optional(),
     VERCEL_ENV: z.string().optional(),
+    STRIPE_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().regex(STRIPE_TEST_SECRET_KEY).optional()),
+    STRIPE_CONNECT_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().regex(STRIPE_WEBHOOK_SECRET).optional()),
   })
   .superRefine((env, ctx) => {
     if (env.EMAIL_DRIVER === "resend") {
@@ -54,4 +67,21 @@ export function getServerEnv(source: EnvSource = process.env): ServerEnv {
 /** Pouze pro testy. */
 export function resetServerEnvCache(): void {
   serverCache = undefined;
+}
+
+export type StripeEnv = {
+  STRIPE_SECRET_KEY: string;
+  STRIPE_CONNECT_WEBHOOK_SECRET: string;
+};
+
+/**
+ * Stripe konfigurace pro `lib/payments/stripe.ts`. Validuje vždy (i při SKIP_ENV_VALIDATION),
+ * protože live klíč nesmí projít nikdy. Chyba nese jen názvy proměnných.
+ */
+export function getStripeEnv(source: EnvSource = process.env): StripeEnv {
+  const schema = z.object({
+    STRIPE_SECRET_KEY: z.string().regex(STRIPE_TEST_SECRET_KEY),
+    STRIPE_CONNECT_WEBHOOK_SECRET: z.string().regex(STRIPE_WEBHOOK_SECRET),
+  });
+  return parseEnv(schema, source);
 }

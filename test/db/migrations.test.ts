@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb } from "./pglite";
 import {
+  contractAcceptances,
   events,
   inventory,
   invitations,
@@ -57,7 +58,7 @@ describe("migrace v PGlite", () => {
           FROM pg_tables WHERE schemaname = 'public'`,
     );
     const row = res.rows[0] as { n: number; no_rls: number };
-    expect(row.n).toBe(29);
+    expect(row.n).toBe(30);
     expect(row.no_rls).toBe(0);
   });
 
@@ -226,12 +227,12 @@ describe("migrace v PGlite", () => {
     const { tt } = await seedTicketType();
     const msg = await pgError(
       t.db.insert(priceWaves).values({
-        ticketTypeId: tt.id, price: 100, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 5,
+        ticketTypeId: tt.id, price: 15_000, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 5,
       }),
     );
     expect(msg).toMatch(/price_waves_sold_within_capacity/);
     await t.db.insert(priceWaves).values({
-      ticketTypeId: tt.id, price: 100, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 4,
+      ticketTypeId: tt.id, price: 15_000, startsAt: new Date(), capacity: 10, soldCount: 6, reservedCount: 4,
     });
   });
 
@@ -339,4 +340,102 @@ describe("migrace v PGlite", () => {
     const msg = await pgError(t.db.execute(sql`INSERT INTO users (id, email) VALUES (${id}, 'A@b.cz')`));
     expect(msg).toMatch(/users_email_lower/);
   });
+
+  it("0003: nové sloupce organizations mají defaulty, fee_bps default 1000", async () => {
+    const [org] = await t.db.insert(organizations).values({ slug: `org-${crypto.randomUUID()}`, name: "O" }).returning();
+    expect(org!.feeBps).toBe(1000);
+    expect(org!.stripeDetailsSubmitted).toBe(false);
+    expect(org!.stripeRequirementsDue).toEqual([]);
+    expect(org!.stripeDisabledReason).toBeNull();
+    expect(org!.stripeSyncedAt).toBeNull();
+  });
+
+  it("0003: events.published_by je FK na users ON DELETE SET NULL, venues.city, stripe_events.account_id", async () => {
+    const { org, ev } = await seedTicketType();
+    const id = crypto.randomUUID();
+    await t.db.execute(sql`INSERT INTO auth.users (id, email) VALUES (${id}, ${`p-${id}@b.cz`})`);
+    await t.db.execute(sql`INSERT INTO users (id, email) VALUES (${id}, ${`p-${id}@b.cz`})`);
+    await t.db.execute(sql`UPDATE events SET published_at = now(), published_by = ${id} WHERE id = ${ev.id}`);
+    await t.db.execute(sql`DELETE FROM users WHERE id = ${id}`);
+    const r = await t.db.execute(sql`SELECT published_by, published_at IS NOT NULL AS has_at FROM events WHERE id = ${ev.id}`);
+    expect(r.rows[0]).toEqual({ published_by: null, has_at: true });
+    expect(
+      await pgError(t.db.execute(sql`UPDATE events SET published_by = ${crypto.randomUUID()} WHERE id = ${ev.id}`)),
+    ).toMatch(/events_published_by_users_id_fk/);
+    await t.db.execute(sql`INSERT INTO venues (organization_id, name, city) VALUES (${org.id}, ${"Klub"}, ${"Brno"})`);
+    await t.db.execute(sql`INSERT INTO stripe_events (id, type) VALUES (${"evt_platform"}, ${"x"})`);
+    await t.db.execute(sql`INSERT INTO stripe_events (id, type, account_id) VALUES (${"evt_connect"}, ${"account.updated"}, ${"acct_1"})`);
+    const se = await t.db.execute(sql`SELECT id, account_id FROM stripe_events WHERE id IN (${"evt_platform"}, ${"evt_connect"}) ORDER BY id`);
+    expect(se.rows).toEqual([
+      { id: "evt_connect", account_id: "acct_1" },
+      { id: "evt_platform", account_id: null },
+    ]);
+  });
+
+  it("0003: price_waves.sort default 0 a index (ticket_type_id, sort)", async () => {
+    const { tt } = await seedTicketType();
+    const [w] = await t.db.insert(priceWaves).values({ ticketTypeId: tt.id, price: 15_000, startsAt: new Date() }).returning();
+    expect(w!.sort).toBe(0);
+    const idx = await t.db.execute(
+      sql`SELECT indexdef FROM pg_indexes WHERE indexname = ${"price_waves_ticket_type_id_sort_idx"}`,
+    );
+    expect(String((idx.rows[0] as { indexdef: string }).indexdef)).toMatch(/(ticket_type_id, sort)/);
+  });
+
+  it("0003: price_waves.price 1500–10 000 000 hal., fixed promo max 10 000 000 hal.", async () => {
+    const { tt, ev, org } = await seedTicketType();
+    const wave = (price: number) => t.db.insert(priceWaves).values({ ticketTypeId: tt.id, price, startsAt: new Date() });
+    expect(await pgError(wave(1499))).toMatch(/price_waves_price_range/);
+    expect(await pgError(wave(10_000_001))).toMatch(/price_waves_price_range/);
+    await wave(1500);
+    await wave(10_000_000);
+
+    const promo = (code: string, type: "fixed" | "percent", value: number) =>
+      t.db.insert(promoCodes).values({ eventId: ev.id, organizationId: org.id, code, type, value });
+    expect(await pgError(promo("FIXMAX1", "fixed", 10_000_001))).toMatch(/promo_codes_fixed_max/);
+    await promo("FIXMAX2", "fixed", 10_000_000);
+    await promo("PCTMAX", "percent", 10_000);
+  });
+
+  it("0003: contract_acceptances — CHECK sha256, enum dokumentu, FK RESTRICT, authenticated jen SELECT", async () => {
+    const { org } = await seedTicketType();
+    const uid = crypto.randomUUID();
+    await t.db.execute(sql`INSERT INTO auth.users (id, email) VALUES (${uid}, ${`c-${uid}@b.cz`})`);
+    await t.db.execute(sql`INSERT INTO users (id, email) VALUES (${uid}, ${`c-${uid}@b.cz`})`);
+    const hash = "a".repeat(64);
+    const [row] = await t.db
+      .insert(contractAcceptances)
+      .values({ organizationId: org.id, userId: uid, document: "framework", versionLabel: "1.0", textSha256: hash })
+      .returning();
+    expect(row!.acceptedAt).toBeInstanceOf(Date);
+    expect(
+      await pgError(
+        t.db.insert(contractAcceptances).values({
+          organizationId: org.id, userId: uid, document: "dpa", versionLabel: "1.0", textSha256: "ABC",
+        }),
+      ),
+    ).toMatch(/contract_acceptances_sha256_hex/);
+    expect(
+      await pgError(
+        t.db.insert(contractAcceptances).values({
+          organizationId: org.id, userId: uid, document: "dpa", versionLabel: "", textSha256: hash,
+        }),
+      ),
+    ).toMatch(/contract_acceptances_version_label_nonempty/);
+    expect(
+      await pgError(
+        t.db.execute(sql`INSERT INTO contract_acceptances (organization_id, user_id, document, version_label, text_sha256)
+                         VALUES (${org.id}, ${uid}, ${"terms"}, ${"1"}, ${hash})`),
+      ),
+    ).toMatch(/contract_document/);
+    expect(await pgError(t.db.execute(sql`DELETE FROM users WHERE id = ${uid}`))).toMatch(
+      /contract_acceptances_user_id_users_id_fk/,
+    );
+    const priv = await t.db.execute(sql`
+      SELECT has_table_privilege(${"anon"}, ${"public.contract_acceptances"}, ${"SELECT,INSERT,UPDATE,DELETE,TRUNCATE"}) AS anon,
+             has_table_privilege(${"authenticated"}, ${"public.contract_acceptances"}, ${"SELECT"}) AS auth_select,
+             has_table_privilege(${"authenticated"}, ${"public.contract_acceptances"}, ${"INSERT,UPDATE,DELETE,TRUNCATE"}) AS auth_write`);
+    expect(priv.rows[0]).toEqual({ anon: false, auth_select: true, auth_write: false });
+  });
 });
+

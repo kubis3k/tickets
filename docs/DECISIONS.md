@@ -109,6 +109,17 @@
 - [2026-12-02] [UI-eventlook] Plakát „Summer Opening — LOUDZ1" (21. 5. 2027, Letní kino Chomutov) je na přání uživatele hlavní ukázková akce v `/_dev/ui`. Soubory v `public/_dev/` jsou dostupné i v produkci (guard kryje jen stránku) — vědomě přijato, jde o propagační plakát veřejné akce; neveřejné podklady do `public/_dev` nedávat
 - [2026-12-02] [UI-eventlook] Segmentový přepínač má výšku 32–36 px (pod 44 px): sekundární ovládání na desktopu, na mobilu jde i šipkami klávesnice — výjimka z touch targetu, při datech přehodnotit
 
+- [2026-12-03] [F1] Zadání PHASE_1.md (17 kroků) schváleno uživatelem včetně R1–R7: webhook `account.updated` ve F1 (stav vždy z `accounts.retrieve`, MAX_PUBLIC 10 → 11); Express účet jen CZ, idempotentně, owner + platform admin, payout manual; plakát do Supabase Storage `event-covers`; vlny s `sort`, okna se smí překrývat, po prodeji neměnná cena; promo percent za kus, fixed za objednávku rozpočítané největším zbytkem; zveřejnění vyžaduje rámcovou smlouvu + DPA (`contract_acceptances`) a potvrzení DPH; výchozí `fee_bps` 1000
+- [2026-12-03] [F1] Fáze 1 běží ve worktree `.claude/worktrees/phase-1` — hlavní checkout drží jiná session na `feat/featured-event`
+
+- [2026-12-03] [F1] Kategorii, která je jedinou kategorií promo kódu, nejde smazat (`promo_exclusive`) — prázdné `ticket_type_ids` znamená „celá akce", omezený kód by tiše platil všude
+- [2026-12-03] [F1] Stav Stripe účtu se načítá (`accounts.retrieve`) mimo DB transakci; v tx jen zámek org, kontrola stejného `stripe_account_id` a ochrana proti staršímu stavu přes `stripe_synced_at` (= čas načtení). Webhook gateway timeout 5 s bez retry; `account.updated` neznámého účtu se do `stripe_events` nezapisuje — security audit P2/P3
+- [2026-12-03] [F1] CHECK cen (`price_waves.price` 1 500–10 000 000 hal., fixed promo ≤ 10 000 000 hal.) doplněné přímo do migrace 0003 — 0003 zatím neběžela na produkci ani na sdílené preview DB; lokální DB s dřívější 0003 je nutné resetovat
+- [2026-12-03] [F1] Plakát max. 4 MB, `serverActions.bodySizeLimit` 4,5 MB — limit těla požadavku Vercel Functions ~4,5 MB; přímý upload přes podepsanou URL případně později
+- [2026-12-03] [F1] Smlouvy pořadatele přijímá jen skutečný owner, platform admin jen vidí stav — souhlas smluvní strany (legal §7)
+- [2026-12-03] [F1] Kontrakt pro F2: pořadí zámků organizations → events → inventory/price_waves (rezervace nesmí zamykat events až po inventory, deadlock); `application_fee` se bere z hodnoty zafixované na objednávce, ne z aktuálního `fee_override_bps` — money audit
+- [2026-12-03] [F1] Detail akce ve F1: Údaje, Vstupenky, Nastavení, Kontrola + zástupné Objednávky/Check-in/Statistiky; Přehled, Promotéři a Historie přijdou se svými fázemi — rozsah
+
 # Odloženo
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
 - [F5] šifrované uložení CAPI tokenu per org — mimo F0
@@ -128,3 +139,7 @@
 - [UI-eventlook] sbalení levého panelu adminu (chevron na hraně) — vynecháno, mění layout grid; udělat s uložením stavu
 - [UI-eventlook] skutečné jméno uživatele adminu místo odvozeného z e-mailu; funkční filtr akcí a data KPI/grafu/živých objednávek
 - [2026-12-02] [ACC] Hlavička ukazuje účet jen se zákaznickým profilem: `GET /ucet/stav` (no-store, private, jen `{ account: { name, email } | null }`) přes nový guard `requireCustomerOrNull` (bez redirectu, bez `// public:` výjimky; MAX_PUBLIC beze změny). Oprava matoucího stavu u člena týmu, který má Supabase session bez řádku `customers`. Prohlížeč se bez session na endpoint neptá, storefront zůstává statický
+- [F2] použití promo kódu a `used_count`, objednávka za 0 Kč a částky pod minimem Stripe (15 Kč), výpočet `application_fee`, ostatní webhooky, stránka akce a checkout, stav `sold_out`
+- [F6] payouty, `payout.*`, vyúčtování, zrušení akce s refundy, stav `ended`
+- [po F1] editor ořezu plakátu, přímý upload do Storage přes podepsanou URL, duplikace akce, naplánované zveřejnění, editor popisu, Stripe účet mimo CZ, ruční řazení kategorií
+- [F1→F7] zátěžový test souběhu zakládání kategorií proti skutečnému Postgresu (PGlite serializuje tx)

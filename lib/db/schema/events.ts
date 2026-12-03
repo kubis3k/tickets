@@ -26,6 +26,7 @@ export const venues = pgTable(
       .references(() => organizations.id),
     name: text("name").notNull(),
     address: text("address"),
+    city: text("city"),
     capacity: integer("capacity"),
     createdAt: createdAt(),
   },
@@ -58,6 +59,8 @@ export const events = pgTable(
     requireAge18: boolean("require_age_18").notNull().default(false),
     allowTransfers: boolean("allow_transfers").notNull().default(false),
     transferCutoffHours: integer("transfer_cutoff_hours").notNull().default(0),
+    publishedAt: tstz("published_at"),
+    publishedBy: uuid("published_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -67,6 +70,7 @@ export const events = pgTable(
     unique("events_id_organization_id_uq").on(t.id, t.organizationId),
     index("events_organization_id_idx").on(t.organizationId),
     index("events_venue_id_idx").on(t.venueId),
+    index("events_published_by_idx").on(t.publishedBy),
     check("events_total_capacity_nonneg", sql`${t.totalCapacity} >= 0`),
     check(
       "events_fee_override_bps_range",
@@ -124,11 +128,16 @@ export const priceWaves = pgTable(
     soldCount: integer("sold_count").notNull().default(0),
     /** rezervováno v košících; mění se výhradně přes lib/inventory */
     reservedCount: integer("reserved_count").notNull().default(0),
+    /** pořadí vlny v kategorii; aktivní = první podle (sort, starts_at, id), PHASE_1 R4 */
+    sort: integer("sort").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [
     index("price_waves_ticket_type_id_idx").on(t.ticketTypeId),
+    index("price_waves_ticket_type_id_sort_idx").on(t.ticketTypeId, t.sort),
     check("price_waves_price_nonneg", sql`${t.price} >= 0`),
+    // 15–100 000 Kč: minimum Stripe pro CZK, horní mez jako lib/validation (LIMITS.wavePrice*)
+    check("price_waves_price_range", sql`${t.price} BETWEEN 1500 AND 10000000`),
     check(
       "price_waves_sold_within_capacity",
       sql`${t.soldCount} >= 0 AND ${t.reservedCount} >= 0 AND (${t.capacity} IS NULL OR ${t.soldCount} + ${t.reservedCount} <= ${t.capacity})`,
@@ -174,6 +183,8 @@ export const promoCodes = pgTable(
       "promo_codes_value_valid",
       sql`(${t.type} = 'percent' AND ${t.value} > 0 AND ${t.value} <= 10000) OR (${t.type} = 'fixed' AND ${t.value} > 0)`,
     ),
+    // fixed sleva max 100 000 Kč (LIMITS.fixedDiscountMax)
+    check("promo_codes_fixed_max", sql`${t.type} <> 'fixed' OR ${t.value} <= 10000000`),
     check(
       "promo_codes_uses_valid",
       sql`${t.usedCount} >= 0 AND (${t.maxUses} IS NULL OR ${t.maxUses} >= 0)`,

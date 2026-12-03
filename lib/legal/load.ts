@@ -67,3 +67,18 @@ export function readLegalDoc(file: LegalFile): LegalDoc {
   const raw = readFileSync(join(process.cwd(), "docs", "legal", file), "utf8");
   return parseLegalDoc(raw);
 }
+
+/**
+ * Smlouvy pořadatele (PHASE_1 R6). Jen pro administraci (`settings/contracts`), nikdy pro veřejné
+ * cesty: veřejný whitelist `LEGAL_FILES` se nerozšiřuje.
+ */
+export const ADMIN_LEGAL_FILES = ["02_SMLOUVA_PORADATEL.md", "03_SMLOUVA_ZPRACOVANI_OU.md"] as const;
+export type AdminLegalFile = (typeof ADMIN_LEGAL_FILES)[number];
+
+/** Syrový text smlouvy (pro otisk verze); konce řádků normalizované na `\n`. */
+export function readAdminLegalRaw(file: AdminLegalFile): string {
+  if (!(ADMIN_LEGAL_FILES as readonly string[]).includes(file)) {
+    throw new Error("Neznámý právní dokument");
+  }
+  return readFileSync(join(process.cwd(), "docs", "legal", file), "utf8").replace(/\r\n?/g, "\n");
+}

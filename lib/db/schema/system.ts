@@ -9,6 +9,8 @@ export const stripeEvents = pgTable("stripe_events", {
   /** Stripe event id (evt_...) */
   id: text("id").primaryKey(),
   type: text("type").notNull(),
+  /** Connect účet (acct_...); null = platformní událost */
+  accountId: text("account_id"),
   receivedAt: tstz("received_at").notNull().defaultNow(),
   processedAt: tstz("processed_at"),
 }).enableRLS();
