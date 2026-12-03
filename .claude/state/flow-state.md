@@ -1,15 +1,16 @@
 # FLOW STATE — GlobaalTicket
 ## Projekt
-- fáze: 1 (docs/phases/PHASE_1.md) hotová v PR #11, čeká na merge člověkem; další: fáze 2 (storefront, rezervace, checkout, webhooky)
-- branch: phase-1 (worktree .claude/worktrees/phase-1, trackuje origin/phase-1)
+- fáze: 2 (docs/phases/PHASE_2.md) — storefront, rezervace, checkout, webhooky
+- branch: phase-2 (worktree .claude/worktrees/phase-2-9409d9, z origin/main 6ad2918)
+- fáze 1: mergnutá do main (PR #11, 6ad2918) a nasazená na livedrop.cz; migrace 0003 a bucket `event-covers` jsou v produkci
 ## Aktuální úkol
-- cíl: /phase 1 — Stripe Connect onboarding + akce, kategorie, vlny, promo
-- tier: T4 (peníze, kapacita, webhook, migrace 0003, auth)
-- status: review (PR do main)
+- cíl: /phase 2 — storefront + rezervace + checkout + webhooky
+- tier: T4 (peníze, kapacita, objednávky, webhooky, migrace, auth)
+- status: running (architect píše PHASE_2.md, čeká na schválení uživatelem)
 ## Checkpoint
-- poslední dokončený krok: 17 — money + security APPROVE (kroky 1–6, 7–13), opravy 68ea3de + e441105, tester 1202 testů, pr-reviewer opravy DoD
-- rozpracovaný soubor + řádek: —
-- další krok: fáze 1 hotová, další: fáze 2. Před merge: e2e event-create.spec.ts proti testovací Supabase + ruční scénář PHASE_1_TEST.md v preview; migrace 0003 poběží v produkčním buildu
+- poslední dokončený krok: fáze 1 mergnutá (PR #11) a nasazená
+- rozpracovaný soubor + řádek: docs/phases/PHASE_2.md
+- další krok: schválení PHASE_2.md uživatelem, pak implementace
 ## Plán (aktivní) — kroky viz PHASE_1.md
 - [x] A: 1–3  - [x] B: 4–6 (+ audit)  - [x] C: 7–10  - [x] D: 11–13 (+ audit)
 - [x] E: 14–15 UI + seed  - [x] 16 tester + PHASE_1_TEST.md + screenshoty  - [x] 17 pr-reviewer + PR
