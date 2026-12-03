@@ -14,8 +14,17 @@ import {
 } from "@/lib/inventory/capacity";
 import { stringEntries, type MutationResult, type OrgFormState } from "@/lib/orgs/state";
 import { createWave, deleteWave, reorderWaves, updateWave } from "@/lib/pricing/waves";
+import {
+  createPromo,
+  deletePromo,
+  endPromo,
+  updatePromo,
+  type CreatePromoResult,
+  type UpdatePromoResult,
+} from "@/lib/promo/service";
 import { fieldErrors } from "@/lib/validation/form";
 import { priceWaveFormSchema, reorderWavesSchema } from "@/lib/validation/price-waves";
+import { promoCodeFormSchema } from "@/lib/validation/promo-codes";
 import { ticketTypeFormSchema } from "@/lib/validation/ticket-types";
 
 /**
@@ -199,4 +208,104 @@ export async function reorderWavesAction(
   if (!result.ok) return { ok: false, error: result.reason === "not_found" ? e.ticketTypeNotFound : e.waveOrderInvalid };
   revalidatePath(`/admin/${org.slug}/events`, "layout");
   return { ok: true, message: result.changed ? cs.eventAdmin.saved : cs.eventAdmin.noChanges };
+}
+
+// --- Promo kódy (krok 10) ---
+
+/** `ticketTypeIds` je víceznačné pole formuláře (checkboxy) → `getAll`. */
+function promoValues(formData: FormData): Record<string, unknown> {
+  return {
+    ...stringEntries(formData),
+    ticketTypeIds: formData.getAll("ticketTypeIds").filter((v) => typeof v === "string"),
+  };
+}
+
+function promoFailure(
+  result: Extract<CreatePromoResult | UpdatePromoResult, { ok: false }>,
+  values: Record<string, string>,
+): OrgFormState {
+  switch (result.reason) {
+    case "not_found":
+      return { error: e.promoNotFound, values };
+    case "invalid_ticket_types":
+      return { error: e.promoInvalidTicketTypes, fieldErrors: { ticketTypeIds: e.promoInvalidTicketTypes }, values };
+    case "duplicate_code": {
+      const message = e.promoDuplicate(result.code);
+      return { error: message, fieldErrors: { code: message }, values };
+    }
+    case "max_uses_below_used": {
+      const message = e.promoMaxUsesBelowUsed(result.used);
+      return { error: message, fieldErrors: { maxUses: message }, values };
+    }
+  }
+}
+
+export async function createPromoAction(
+  slug: string,
+  eventId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(eventId);
+  const parsed = promoCodeFormSchema.safeParse(promoValues(formData));
+  const values = stringEntries(formData);
+  if (!id.success) return { error: e.eventNotFound };
+  if (!parsed.success) return { error: e.invalidInput, fieldErrors: fieldErrors(parsed.error), values };
+
+  const result = await getDb().transaction((tx) =>
+    createPromo(tx, { orgId: org.id, eventId: id.data, actorId: user.id, input: parsed.data }),
+  );
+  if (!result.ok) {
+    return result.reason === "not_found" ? { error: e.eventNotFound, values } : promoFailure(result, values);
+  }
+  revalidatePath(`/admin/${org.slug}/events/${id.data}`, "layout");
+  return { ok: true, message: cs.eventAdmin.saved };
+}
+
+export async function updatePromoAction(
+  slug: string,
+  promoId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(promoId);
+  const parsed = promoCodeFormSchema.safeParse(promoValues(formData));
+  const values = stringEntries(formData);
+  if (!id.success) return { error: e.promoNotFound };
+  if (!parsed.success) return { error: e.invalidInput, fieldErrors: fieldErrors(parsed.error), values };
+
+  const result = await getDb().transaction((tx) =>
+    updatePromo(tx, { orgId: org.id, promoId: id.data, actorId: user.id, input: parsed.data }),
+  );
+  if (!result.ok) return promoFailure(result, values);
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: result.changed ? cs.eventAdmin.saved : cs.eventAdmin.noChanges };
+}
+
+export async function deletePromoAction(slug: string, promoId: string): Promise<MutationResult> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(promoId);
+  if (!id.success) return { ok: false, error: e.promoNotFound };
+
+  const result = await getDb().transaction((tx) =>
+    deletePromo(tx, { orgId: org.id, promoId: id.data, actorId: user.id }),
+  );
+  if (!result.ok) return { ok: false, error: result.reason === "in_use" ? e.promoInUse : e.promoNotFound };
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: cs.eventAdmin.deleted };
+}
+
+export async function endPromoAction(slug: string, promoId: string): Promise<MutationResult> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(promoId);
+  if (!id.success) return { ok: false, error: e.promoNotFound };
+
+  const result = await getDb().transaction((tx) =>
+    endPromo(tx, { orgId: org.id, promoId: id.data, actorId: user.id }),
+  );
+  if (!result.ok) return { ok: false, error: e.promoNotFound };
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: result.changed ? cs.eventAdmin.promoEnded : cs.eventAdmin.noChanges };
 }

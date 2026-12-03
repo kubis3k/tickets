@@ -618,7 +618,14 @@ export const cs = {
         `Kapacitu vlny nejde snížit pod prodané a rezervované (${used}).`,
       waveNotDeletable: "Vlnu s prodanými nebo rezervovanými vstupenkami nejde smazat.",
       waveOrderInvalid: "Pořadí vln je neplatné. Obnovte stránku a zkuste to znovu.",
+      promoNotFound: "Promo kód nebyl nalezen.",
+      promoDuplicate: (code: string) => `Kód ${code} už v této akci existuje.`,
+      promoInvalidTicketTypes: "Vybrané kategorie nepatří k této akci.",
+      promoMaxUsesBelowUsed: (used: number) =>
+        `Počet použití nemůže být menší než počet už uplatněných kódů (${used}).`,
+      promoInUse: "Použitý kód nejde smazat. Můžete ukončit jeho platnost.",
     },
+    promoEnded: "Platnost kódu byla ukončena.",
   },
   scanner: {
     title: "Skener vstupenek",

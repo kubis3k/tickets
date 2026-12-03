@@ -10,6 +10,10 @@ const m = vi.hoisted(() => ({
   updateWave: vi.fn(),
   deleteWave: vi.fn(),
   reorderWaves: vi.fn(),
+  createPromo: vi.fn(),
+  updatePromo: vi.fn(),
+  deletePromo: vi.fn(),
+  endPromo: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -26,10 +30,20 @@ vi.mock("@/lib/pricing/waves", () => ({
   deleteWave: m.deleteWave,
   reorderWaves: m.reorderWaves,
 }));
+vi.mock("@/lib/promo/service", () => ({
+  createPromo: m.createPromo,
+  updatePromo: m.updatePromo,
+  deletePromo: m.deletePromo,
+  endPromo: m.endPromo,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 
 import {
+  createPromoAction,
   createTicketTypeAction,
+  deletePromoAction,
+  endPromoAction,
+  updatePromoAction,
   createWaveAction,
   deleteTicketTypeAction,
   deleteWaveAction,
@@ -62,6 +76,13 @@ const waveForm = (over: Record<string, string> = {}): FormData => {
   return f;
 };
 
+const promoForm = (over: Record<string, string> = {}, ticketTypeIds: string[] = []): FormData => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ code: "leto", type: "percent", value: "10", ...over })) f.set(k, v);
+  for (const id of ticketTypeIds) f.append("ticketTypeIds", id);
+  return f;
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   m.transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn("tx"));
@@ -79,6 +100,10 @@ describe("ticket type actions: guard první, door neprojde", () => {
     ["createWave", () => createWaveAction("org", ID, {}, waveForm())],
     ["updateWave", () => updateWaveAction("org", ID, {}, waveForm())],
     ["deleteWave", () => deleteWaveAction("org", ID)],
+    ["createPromo", () => createPromoAction("org", ID, {}, promoForm())],
+    ["updatePromo", () => updatePromoAction("org", ID, {}, promoForm())],
+    ["deletePromo", () => deletePromoAction("org", ID)],
+    ["endPromo", () => endPromoAction("org", ID)],
     ["reorderWaves", () => reorderWavesAction("org", { ticketTypeId: ID, waveIds: [ID] })],
   ])("%s → throw, bez transakce", async (_n, run) => {
     await expect(run()).rejects.toThrow("forbidden");
@@ -150,5 +175,39 @@ describe("wave actions: staff", () => {
     const r = await reorderWavesAction("org", { ticketTypeId: ID, waveIds: [ID, ID] });
     expect(r.ok).toBe(false);
     expect(m.transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("promo actions: staff", () => {
+  beforeEach(() => {
+    m.requireOrgRoleBySlug.mockResolvedValue({ user: { id: ACTOR }, org: { id: GUARD_ORG, slug: "org" }, role: "staff" });
+  });
+
+  it("createPromo: kód velkými písmeny, procenta v bps, víc kategorií přes getAll", async () => {
+    m.createPromo.mockResolvedValue({ ok: true, id: ID });
+    const other = "3f9f1c1e-6a0e-4d6c-9a52-0b1f0a3c6666";
+    expect((await createPromoAction("org", ID, {}, promoForm({}, [ID, other]))).ok).toBe(true);
+    expect(m.createPromo.mock.calls[0]?.[1]).toMatchObject({
+      orgId: GUARD_ORG,
+      eventId: ID,
+      input: { code: "LETO", value: 1000, ticketTypeIds: [ID, other] },
+    });
+  });
+
+  it("createPromo: duplicitní kód → věta u pole code", async () => {
+    m.createPromo.mockResolvedValue({ ok: false, reason: "duplicate_code", code: "LETO" });
+    const r = await createPromoAction("org", ID, {}, promoForm());
+    expect(r.fieldErrors?.code).toBe("Kód LETO už v této akci existuje.");
+  });
+
+  it("createPromo: neplatný kód → bez transakce", async () => {
+    const r = await createPromoAction("org", ID, {}, promoForm({ code: "ab" }));
+    expect(r.fieldErrors).toHaveProperty("code");
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
+  it("deletePromo: použitý → nabídne ukončení", async () => {
+    m.deletePromo.mockResolvedValue({ ok: false, reason: "in_use" });
+    expect(await deletePromoAction("org", ID)).toEqual({ ok: false, error: expect.stringContaining("ukončit") });
   });
 });
