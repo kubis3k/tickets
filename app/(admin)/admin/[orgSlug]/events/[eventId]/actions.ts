@@ -6,6 +6,8 @@ import { requireOrgRoleBySlug } from "@/lib/auth/guards";
 import { loadCurrentContracts } from "@/lib/contracts/documents";
 import { getDb } from "@/lib/db/client";
 import { publishEvent, unpublishEvent } from "@/lib/events/publish";
+import { MAX_COVER_BYTES, setEventCover } from "@/lib/storage/event-cover";
+import { createSupabaseCoverStorage } from "@/lib/storage/supabase-cover-storage";
 import { cs } from "@/lib/i18n/cs";
 import {
   createTicketType,
@@ -366,4 +368,56 @@ export async function unpublishEventAction(slug: string, eventId: string): Promi
   }
   revalidatePath(`/admin/${org.slug}/events`, "layout");
   return { ok: true, message: cs.eventAdmin.unpublished };
+}
+
+const coverSchema = z.object({
+  eventId: z.uuid(),
+  cover: z.instanceof(File),
+});
+
+/**
+ * Upload plakátu (krok 13). Typ se ověřuje podle magic bytes v `lib/storage/event-cover.ts`,
+ * cesta začíná `organization_id` z guardu; akce musí patřit organizaci.
+ */
+export async function uploadEventCoverAction(
+  slug: string,
+  eventId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const parsed = coverSchema.safeParse({ eventId, cover: formData.get("cover") });
+  if (!parsed.success) {
+    const badId = parsed.error.issues.some((i) => i.path[0] === "eventId");
+    return { error: badId ? e.eventNotFound : e.coverMissing };
+  }
+  const file = parsed.data.cover;
+  if (file.size === 0) return { error: e.coverMissing };
+  // před načtením do paměti; přesnou kontrolu dělá validateCover nad bajty
+  if (file.size > MAX_COVER_BYTES) return { error: e.coverTooLarge };
+
+  let result;
+  try {
+    result = await setEventCover(getDb(), createSupabaseCoverStorage(), {
+      orgId: org.id,
+      eventId: parsed.data.eventId,
+      actorId: user.id,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    });
+  } catch {
+    return { error: e.coverUploadFailed };
+  }
+  if (!result.ok) {
+    const error =
+      result.reason === "not_found"
+        ? e.eventNotFound
+        : result.reason === "too_large"
+          ? e.coverTooLarge
+          : result.reason === "empty"
+            ? e.coverMissing
+            : e.coverInvalidType;
+    return { error };
+  }
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: cs.eventAdmin.coverSaved };
 }

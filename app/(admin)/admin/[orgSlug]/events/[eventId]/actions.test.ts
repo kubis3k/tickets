@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   endPromo: vi.fn(),
   publishEvent: vi.fn(),
   unpublishEvent: vi.fn(),
+  setEventCover: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -39,6 +40,8 @@ vi.mock("@/lib/promo/service", () => ({
   endPromo: m.endPromo,
 }));
 vi.mock("@/lib/events/publish", () => ({ publishEvent: m.publishEvent, unpublishEvent: m.unpublishEvent }));
+vi.mock("@/lib/storage/event-cover", () => ({ MAX_COVER_BYTES: 5 * 1024 * 1024, setEventCover: m.setEventCover }));
+vi.mock("@/lib/storage/supabase-cover-storage", () => ({ createSupabaseCoverStorage: () => "storage" }));
 vi.mock("@/lib/contracts/documents", () => ({ loadCurrentContracts: () => [] }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 
@@ -53,6 +56,7 @@ import {
   deleteWaveAction,
   publishEventAction,
   unpublishEventAction,
+  uploadEventCoverAction,
   reorderWavesAction,
   updateTicketTypeAction,
   updateWaveAction,
@@ -89,6 +93,12 @@ const promoForm = (over: Record<string, string> = {}, ticketTypeIds: string[] = 
   return f;
 };
 
+const coverForm = (data: Uint8Array<ArrayBuffer> | null, name = "plakat.jpg"): FormData => {
+  const f = new FormData();
+  if (data) f.set("cover", new File([data], name, { type: "image/jpeg" }));
+  return f;
+};
+
 const publishForm = (over: Record<string, string | null> = {}): FormData => {
   const f = new FormData();
   for (const [k, v] of Object.entries({ confirmVat: "on", confirmBilling: "on", ...over })) if (v !== null) f.set(k, v);
@@ -119,6 +129,7 @@ describe("ticket type actions: guard první, door neprojde", () => {
     ["reorderWaves", () => reorderWavesAction("org", { ticketTypeId: ID, waveIds: [ID] })],
     ["publish", () => publishEventAction("org", ID, {}, publishForm())],
     ["unpublish", () => unpublishEventAction("org", ID)],
+    ["uploadCover", () => uploadEventCoverAction("org", ID, {}, coverForm(new Uint8Array([0xff, 0xd8, 0xff])))],
   ])("%s → throw, bez transakce", async (_n, run) => {
     await expect(run()).rejects.toThrow("forbidden");
     expect(m.requireOrgRoleBySlug).toHaveBeenCalledWith("org", ["owner", "staff"]);
@@ -259,5 +270,37 @@ describe("publish actions: staff", () => {
       error: "Akci s prodanými nebo rezervovanými vstupenkami nejde vrátit do konceptu.",
     });
     expect(m.unpublishEvent).toHaveBeenCalledWith("tx", { orgId: GUARD_ORG, eventId: ID, actorId: ACTOR });
+  });
+});
+
+describe("uploadEventCoverAction: staff", () => {
+  beforeEach(() => {
+    m.requireOrgRoleBySlug.mockResolvedValue({ user: { id: ACTOR }, org: { id: GUARD_ORG, slug: "org" }, role: "staff" });
+    m.setEventCover.mockResolvedValue({ ok: true, path: `${GUARD_ORG}/${ID}/x.jpg` });
+  });
+
+  it("orgId z guardu, bajty souboru předané službě", async () => {
+    const f = coverForm(new Uint8Array([0xff, 0xd8, 0xff, 1]));
+    f.set("organizationId", ID);
+    expect(await uploadEventCoverAction("org", ID, {}, f)).toMatchObject({ ok: true });
+    const [, storage, params] = m.setEventCover.mock.calls[0] ?? [];
+    expect(storage).toBe("storage");
+    expect(params).toMatchObject({ orgId: GUARD_ORG, eventId: ID, actorId: ACTOR });
+    expect(Array.from((params as { bytes: Uint8Array }).bytes)).toEqual([0xff, 0xd8, 0xff, 1]);
+  });
+
+  it("bez souboru / prázdný soubor / nad 5 MB → chyba bez volání služby", async () => {
+    expect((await uploadEventCoverAction("org", ID, {}, coverForm(null))).error).toBe("Vyberte soubor s plakátem.");
+    expect((await uploadEventCoverAction("org", ID, {}, coverForm(new Uint8Array()))).error).toBe("Vyberte soubor s plakátem.");
+    const big = new Uint8Array(5 * 1024 * 1024 + 1);
+    expect((await uploadEventCoverAction("org", ID, {}, coverForm(big))).error).toBe("Plakát může mít nejvýš 5 MB.");
+    expect(m.setEventCover).not.toHaveBeenCalled();
+  });
+
+  it("neplatný typ ze služby → věta; výjimka úložiště → obecná chyba", async () => {
+    m.setEventCover.mockResolvedValueOnce({ ok: false, reason: "invalid_type" });
+    expect((await uploadEventCoverAction("org", ID, {}, coverForm(new Uint8Array([1])))).error).toMatch(/JPEG, PNG nebo WebP/);
+    m.setEventCover.mockRejectedValueOnce(new Error("down"));
+    expect((await uploadEventCoverAction("org", ID, {}, coverForm(new Uint8Array([1])))).error).toMatch(/nepodařilo nahrát/);
   });
 });
