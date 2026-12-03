@@ -1,4 +1,5 @@
 import { ChartColumn, Percent, ShoppingBag, Ticket, Wallet } from "lucide-react";
+import type { ReactNode } from "react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cs } from "@/lib/i18n/cs";
 import { DashboardKpi } from "./dashboard-kpi";
@@ -19,7 +20,7 @@ const cardClass = "rounded-[20px] bg-paper p-5 shadow-card sm:p-6";
 const cardTitle = "text-xs font-semibold uppercase tracking-[0.12em] text-muted";
 
 /** Obsah stránky Přehled (zatím bez dat); sdílí ho stránka adminu i dev náhled. */
-export function OverviewPlaceholder({ orgName }: { orgName: string }) {
+export function OverviewPlaceholder({ orgName, onboarding }: { orgName: string; onboarding?: ReactNode }) {
   const t = cs.admin.dashboard;
   const dash = t.valuePlaceholder;
   const periods = (["today", "week", "month", "year", "all"] as const).map((k) => ({
@@ -50,6 +51,8 @@ export function OverviewPlaceholder({ orgName }: { orgName: string }) {
           </>
         }
       />
+
+      {onboarding}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <DashboardKpi label={t.kpi.revenue.label} value={dash} hint={t.kpi.revenue.hint} icon={Wallet} tint={1} />
