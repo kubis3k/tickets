@@ -3,7 +3,22 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = process.cwd();
-const DIRS = ["lib/email", "lib/invitations", "lib/audit", "app/invite", "lib/payments"];
+const DIRS = [
+  "lib/email",
+  "lib/invitations",
+  "lib/audit",
+  "app/invite",
+  "lib/payments",
+  // fáze 1
+  "lib/storage",
+  "lib/events",
+  "lib/pricing",
+  "lib/promo",
+  "lib/inventory",
+  "lib/contracts",
+  "app/api/webhooks",
+  "app/(admin)/admin/[orgSlug]",
+];
 /** Co by se v logu objevit nesmělo (po odstranění řetězcových literálů). */
 const SENSITIVE = /\b(token|link|url|to|email|html|text|msg|message|password|hash|invite\w*)\b/i;
 
