@@ -17,6 +17,7 @@ const EXEMPT: Record<string, string> = {
   "lib/seed/seed.ts": "seed skript, ne admin mutace (spouští operátor)",
   "lib/auth/throttle.ts": "technický čítač pokusů (auth_throttle), ne admin mutace",
   "lib/customers/accounts.ts": "zákaznický profil vlastníka účtu, ne admin mutace (audit_log je pro tým)",
+  "lib/payments/stripe-events.ts": "idempotenční záznam doručených Stripe událostí (stripe_events), ne admin mutace; změna stavu účtu se auditu v connect.ts",
 };
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -132,6 +133,7 @@ describe("audit log: každá mutace v adminu má audit ve stejné funkci", () =>
       "lib/audit/record.ts",
       "lib/auth/throttle.ts",
       "lib/customers/accounts.ts",
+      "lib/payments/stripe-events.ts",
       "lib/seed/seed.ts",
     ]);
   });
