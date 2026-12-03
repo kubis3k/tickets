@@ -1,18 +1,27 @@
 # FLOW STATE — GlobaalTicket
 ## Projekt
-- fáze: 1 (docs/phases/PHASE_1.md); v main fáze 0, UI, UI-gateup, UI-eventlook, zákaznické účty (migrace 0000–0002)
-- branch: phase-1 (worktree .claude/worktrees/phase-1, bez upstreamu; push do origin/phase-1)
+- fáze: 1 (docs/phases/PHASE_1.md) hotová v PR, čeká na merge člověkem; další: fáze 2 (storefront, rezervace, checkout, webhooky)
+- branch: phase-1 (worktree .claude/worktrees/phase-1, trackuje origin/phase-1)
 ## Aktuální úkol
 - cíl: /phase 1 — Stripe Connect onboarding + akce, kategorie, vlny, promo
 - tier: T4 (peníze, kapacita, webhook, migrace 0003, auth)
-- status: running
+- status: review (PR do main)
 ## Checkpoint
-- poslední dokončený krok: zadání PHASE_1.md schváleno uživatelem 2026-12-03 (R1–R7)
+- poslední dokončený krok: 17 — money + security APPROVE (kroky 1–6, 7–13), opravy 68ea3de + e441105, tester 1202 testů, pr-reviewer opravy DoD
 - rozpracovaný soubor + řádek: —
-- další krok: dávka A = kroky 1–3 (migrace 0003, lib/money applyBps + promo, lib/payments/stripe.ts + env)
+- další krok: fáze 1 hotová, další: fáze 2. Před merge: e2e event-create.spec.ts proti testovací Supabase + ruční scénář PHASE_1_TEST.md v preview; migrace 0003 poběží v produkčním buildu
 ## Plán (aktivní) — kroky viz PHASE_1.md
-- [ ] A: 1–3  - [ ] B: 4–6 (+ audit money+security)  - [ ] C: 7–10  - [ ] D: 11–13 (+ audit)
-- [ ] E: 14–15 UI + seed  - [ ] 16 tester + PHASE_1_TEST.md  - [ ] 17 critic + pr-reviewer + PR
+- [x] A: 1–3  - [x] B: 4–6 (+ audit)  - [x] C: 7–10  - [x] D: 11–13 (+ audit)
+- [x] E: 14–15 UI + seed  - [x] 16 tester + PHASE_1_TEST.md + screenshoty  - [x] 17 pr-reviewer + PR
+## Mapa poznání (F1)
+- lib/payments/{stripe,connect,requirements,stripe-events}.ts: gateway + fake, Express účet, sync stavu mimo tx, webhook
+- app/api/webhooks/stripe/connect/route.ts: Connect webhook (public výjimka č. 11)
+- lib/events/{service,publish,slug,venues,summary,status,tabs}.ts, lib/inventory/capacity.ts, lib/pricing/waves.ts (selectActiveWave), lib/promo/service.ts, lib/contracts/*, lib/storage/*
+- lib/money/{bps,promo}.ts: applyBps half-up, computePromoDiscount (největší zbytek)
+- lib/validation/{events,ticket-types,price-waves,promo-codes,form}.ts, lib/time/{prague,format}.ts
+- app/(admin)/admin/[orgSlug]/events/** + settings/{payments,contracts}; components/events/*, components/forms/*
+- drizzle/0003_contracts_stripe_status.sql: stav Stripe, contract_acceptances (RLS), sort vln, CHECK cen
+- /_dev/ui/events?view=… náhledy; e2e/event-create.spec.ts; docs/phases/phase1-screens
 ## Invarianty (aktivní)
 - neplatný Origin/Sec-Fetch-Site → nikdy verifyOtp, jen 303 /login?error=expired
 - text chyby jen z enumu v cs.ts, ?error= se nevypisuje, neznámý → callback

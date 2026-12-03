@@ -7,9 +7,17 @@ import { handleConnectWebhook } from "@/lib/payments/stripe-events";
 // public: podpis Stripe webhooku
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const rawBody = await request.text();
+  let gateway: ReturnType<typeof createStripeGateway>;
+  try {
+    gateway = createStripeGateway(WEBHOOK_GATEWAY_OPTIONS);
+  } catch {
+    // Chybí nebo je neplatná konfigurace Stripe; Stripe doručení zopakuje.
+    console.error("stripe webhook: gateway není nakonfigurovaná");
+    return NextResponse.json({ error: "config" }, { status: 500 });
+  }
   const outcome = await handleConnectWebhook(
     getDb(),
-    createStripeGateway(WEBHOOK_GATEWAY_OPTIONS),
+    gateway,
     rawBody,
     request.headers.get("stripe-signature"),
   );

@@ -9,7 +9,7 @@ Potřebuješ: dva prohlížeče nebo běžné okno + anonymní okno, účet plat
 ## Předpoklady (připraví vývojář nebo ty)
 
 - [ ] **Stripe účet v test mode se zapnutým Connect** (Settings → Connect → Express): vyplněný profil platformy (provozovatel, typ „marketplace", země Česko), branding onboardingu (název Livedrop, logo, barva).
-- [ ] **Proměnné ve Vercelu** (Production i Preview): `STRIPE_SECRET_KEY` (testovací klíč, začíná `sk_test_`) a `STRIPE_CONNECT_WEBHOOK_SECRET` (podpisový klíč webhooku, začíná `whsec_`). Živý klíč (`sk_live_`) aplikace odmítne a nespustí se. Bez těchto proměnných aplikace při startu spadne s hláškou o chybějící proměnné.
+- [ ] **Proměnné ve Vercelu** (Production i Preview): `STRIPE_SECRET_KEY` (testovací klíč, začíná `sk_test_`) a `STRIPE_CONNECT_WEBHOOK_SECRET` (podpisový klíč webhooku, začíná `whsec_`). Živý klíč (`sk_live_`) aplikace odmítne. Bez těchto proměnných aplikace normálně naběhne, jen karta Stripe v Nastavení → Platby ukáže, že Stripe není nastavený, a napojení nepůjde spustit.
 - [ ] **Webhook ve Stripe** (Developers → Webhooks → Add endpoint → „Events on Connected accounts"): adresa `https://livedrop.cz/api/webhooks/stripe/connect`, událost `account.updated`. Webhook míří **jen na produkci**. Preview ho nedostane, na preview proto stav ověřuješ tlačítkem „Obnovit stav" (krok 2b).
 - [ ] **Supabase Storage**: existuje veřejný bucket `event-covers` (Public bucket zapnuté, limit velikosti souboru 5 MB, povolené typy `image/jpeg, image/png, image/webp`).
 - [ ] **Migrace 0003** proběhla (v Supabase → Table Editor → `organizations` jsou sloupce `stripe_details_submitted`, `stripe_synced_at`; existuje tabulka `contract_acceptances`).
