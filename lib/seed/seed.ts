@@ -125,7 +125,8 @@ export async function runSeed(db: AnyDb, input: SeedInput): Promise<SeedCounts> 
         .values({
           organizationId: org.id,
           name: venueName,
-          address: "Praha",
+          address: "Ukázková 1",
+          city: "Praha",
           capacity: TICKET_CAPACITY,
         })
         .returning({ id: venues.id });
@@ -186,7 +187,7 @@ export async function runSeed(db: AnyDb, input: SeedInput): Promise<SeedCounts> 
       .where(eq(priceWaves.ticketTypeId, type.id))
       .limit(1);
     if (!wave) {
-      await tx.insert(priceWaves).values({ ticketTypeId: type.id, price: 59_900, startsAt: now });
+      await tx.insert(priceWaves).values({ ticketTypeId: type.id, price: 59_900, startsAt: now, sort: 0 });
       counts.priceWaves = 1;
     }
 

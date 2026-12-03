@@ -113,6 +113,9 @@ describe("runSeed", () => {
     expect(event?.startsAt.getTime()).toBeGreaterThan(Date.now());
     const [wave] = await t.db.select().from(priceWaves);
     expect(wave?.price).toBe(59_900);
+    expect(wave?.sort).toBe(0);
+    const [venue] = await t.db.select().from(venues);
+    expect(venue?.city).toBe("Praha");
   });
 
   it("opakovaný seed nepřepíše úpravy ani prodej", async () => {
