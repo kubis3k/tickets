@@ -1,6 +1,6 @@
 # FLOW STATE — GlobaalTicket
 ## Projekt
-- fáze: 1 (docs/phases/PHASE_1.md) hotová v PR, čeká na merge člověkem; další: fáze 2 (storefront, rezervace, checkout, webhooky)
+- fáze: 1 (docs/phases/PHASE_1.md) hotová v PR #11, čeká na merge člověkem; další: fáze 2 (storefront, rezervace, checkout, webhooky)
 - branch: phase-1 (worktree .claude/worktrees/phase-1, trackuje origin/phase-1)
 ## Aktuální úkol
 - cíl: /phase 1 — Stripe Connect onboarding + akce, kategorie, vlny, promo
