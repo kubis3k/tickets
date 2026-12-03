@@ -50,6 +50,7 @@ describe("org admin: guardy stránek a layoutů", () => {
       "settlements/page.tsx",
       "settings/page.tsx",
       "settings/members/page.tsx",
+      "settings/payments/page.tsx",
       "members/page.tsx",
     ]) {
       expect(names).toContain(p);
@@ -99,7 +100,8 @@ describe("org admin: guardy stránek a layoutů", () => {
 });
 
 describe("org admin: povolené soubory", () => {
-  const ALLOWED = /^(page|layout|actions|actions\.test|loading|not-found|error)\.tsx?$/;
+  // `route.ts` (refresh Stripe onboardingu) hlídá navíc test/static/guard-first.test.ts
+  const ALLOWED = /^(page|layout|actions|actions\.test|route|loading|not-found|error)\.tsx?$/;
 
   it("pod [orgSlug] jsou jen page/layout/actions/loading/not-found/error", () => {
     const bad = all.filter((f) => !ALLOWED.test(rel(f).split("/").pop()!)).map(rel);

@@ -162,6 +162,9 @@ export type FakeStripeGateway = StripeGateway & {
   };
 };
 
+/** Společné pro všechny fake gateway, aby si dvě organizace v jedné testovací DB nesdílely `acct_…` (unique). */
+let fakeAccountSeq = 0;
+
 export function createFakeStripeGateway(
   options: { webhookSecret?: string; fail?: Partial<Record<"create" | "link" | "retrieve", Error>> } = {},
 ): FakeStripeGateway {
@@ -169,7 +172,6 @@ export function createFakeStripeGateway(
   const accounts = new Map<string, ConnectAccountSnapshot>();
   const byIdempotencyKey = new Map<string, string>();
   const calls: FakeStripeGateway["calls"] = { createExpressAccount: [], createAccountLink: [], retrieveAccount: [] };
-  let seq = 0;
 
   const get = (accountId: string): ConnectAccountSnapshot => {
     const account = accounts.get(accountId);
@@ -184,8 +186,8 @@ export function createFakeStripeGateway(
       if (options.fail?.create) throw options.fail.create;
       const existing = byIdempotencyKey.get(input.idempotencyKey);
       if (existing) return get(existing);
-      seq += 1;
-      const id = `acct_fake${String(seq).padStart(6, "0")}`;
+      fakeAccountSeq += 1;
+      const id = `acct_fake${String(fakeAccountSeq).padStart(6, "0")}`;
       accounts.set(id, {
         id,
         chargesEnabled: false,

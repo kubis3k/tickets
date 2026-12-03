@@ -6,13 +6,14 @@ import { isActive } from "@/lib/admin/nav";
 import { cs } from "@/lib/i18n/cs";
 import { cn } from "@/lib/utils";
 
-/** Podnavigace Nastavení: Organizace / Členové. */
+/** Podnavigace Nastavení: Organizace / Členové / Platby. */
 export function SettingsNav({ slug }: { slug: string }) {
   const pathname = usePathname();
   const base = `/admin/${slug}/settings`;
   const items = [
     { key: "organization", href: base, label: cs.admin.settingsNav.organization, exact: true },
     { key: "members", href: `${base}/members`, label: cs.admin.settingsNav.members, exact: false },
+    { key: "payments", href: `${base}/payments`, label: cs.admin.settingsNav.payments, exact: false },
   ];
   return (
     <nav aria-label={cs.admin.settingsNav.label} className="flex gap-2">
