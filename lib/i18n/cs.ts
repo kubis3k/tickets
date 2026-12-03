@@ -588,6 +588,20 @@ export const cs = {
       syncFailed: "Stav účtu se nepodařilo obnovit. Zkuste to prosím za chvíli.",
     },
   },
+  eventAdmin: {
+    saved: "Uloženo.",
+    noChanges: "Beze změny.",
+    deleted: "Smazáno.",
+    defaultSlug: "akce",
+    errors: {
+      invalidInput: "Zkontrolujte vyplněné údaje.",
+      eventNotFound: "Akce nebyla nalezena.",
+      venueNotFound: "Místo konání nebylo nalezeno.",
+      eventNotDeletable: "Smazat jde jen koncept bez prodaných nebo rezervovaných vstupenek.",
+      capacityBelowCategories: (sum: number) =>
+        `Celková kapacita nemůže být menší než součet kapacit kategorií (${sum}).`,
+    },
+  },
   scanner: {
     title: "Skener vstupenek",
     placeholder: "Skener bude doplněn v pozdější fázi.",
