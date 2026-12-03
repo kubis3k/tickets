@@ -40,7 +40,7 @@ vi.mock("@/lib/promo/service", () => ({
   endPromo: m.endPromo,
 }));
 vi.mock("@/lib/events/publish", () => ({ publishEvent: m.publishEvent, unpublishEvent: m.unpublishEvent }));
-vi.mock("@/lib/storage/event-cover", () => ({ MAX_COVER_BYTES: 5 * 1024 * 1024, setEventCover: m.setEventCover }));
+vi.mock("@/lib/storage/event-cover", () => ({ MAX_COVER_BYTES: 4 * 1024 * 1024, setEventCover: m.setEventCover }));
 vi.mock("@/lib/storage/supabase-cover-storage", () => ({ createSupabaseCoverStorage: () => "storage" }));
 vi.mock("@/lib/contracts/documents", () => ({ loadCurrentContracts: () => [] }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
@@ -289,11 +289,11 @@ describe("uploadEventCoverAction: staff", () => {
     expect(Array.from((params as { bytes: Uint8Array }).bytes)).toEqual([0xff, 0xd8, 0xff, 1]);
   });
 
-  it("bez souboru / prázdný soubor / nad 5 MB → chyba bez volání služby", async () => {
+  it("bez souboru / prázdný soubor / nad 4 MB → chyba bez volání služby", async () => {
     expect((await uploadEventCoverAction("org", ID, {}, coverForm(null))).error).toBe("Vyberte soubor s plakátem.");
     expect((await uploadEventCoverAction("org", ID, {}, coverForm(new Uint8Array()))).error).toBe("Vyberte soubor s plakátem.");
-    const big = new Uint8Array(5 * 1024 * 1024 + 1);
-    expect((await uploadEventCoverAction("org", ID, {}, coverForm(big))).error).toBe("Plakát může mít nejvýš 5 MB.");
+    const big = new Uint8Array(4 * 1024 * 1024 + 1);
+    expect((await uploadEventCoverAction("org", ID, {}, coverForm(big))).error).toBe("Plakát může mít nejvýš 4 MB.");
     expect(m.setEventCover).not.toHaveBeenCalled();
   });
 

@@ -2,6 +2,7 @@ import { and, eq, inArray, notExists, or, sql } from "drizzle-orm";
 import { recordAudit } from "@/lib/audit/record";
 import { contractsValid, listAcceptances, type AcceptanceRow, type ContractVersion } from "@/lib/contracts/acceptances";
 import { events, inventory, organizations, priceWaves, ticketTypes } from "@/lib/db/schema";
+import { billingComplete } from "@/lib/orgs/onboarding";
 import type { AnyTx } from "@/lib/db/types";
 
 /**
@@ -93,7 +94,7 @@ export function publishChecklist(
   const ok: Record<ChecklistKey, boolean> = {
     stripe: org.stripeChargesEnabled,
     contracts: contractsValid(contracts.current, contracts.accepted),
-    billing: [org.legalName, org.ico, org.street, org.city, org.zip, org.invoicePrefix].every(filled),
+    billing: billingComplete(org),
     ticket_types: waves.some((w) => typeIds.has(w.ticketTypeId)),
     ends_at: event.endsAt !== null,
     starts_future: event.startsAt.getTime() > now.getTime(),

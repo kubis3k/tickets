@@ -257,6 +257,26 @@ describe("listEvents", () => {
   });
 });
 
+describe("listEvents: místo", () => {
+  it("vrací název a město místa, akce bez místa má null", async () => {
+    const { org, actor } = await setup();
+    const venue = await t.db.transaction((tx) =>
+      upsertVenue(tx, {
+        orgId: org.id,
+        actorId: actor,
+        venueId: null,
+        input: { name: "Roxy", address: null, city: "Praha", capacity: null },
+      }),
+    );
+    if (!venue.ok) throw new Error("venue");
+    const withVenue = await create(org.id, actor, { name: "S místem", venueId: venue.id });
+    const without = await create(org.id, actor, { name: "Bez místa" });
+    const list = await listEvents(t.db, org.id, "drafts", new Date("2030-06-01T00:00:00Z"));
+    expect(list.find((e) => e.id === withVenue.id)).toMatchObject({ venueName: "Roxy", venueCity: "Praha" });
+    expect(list.find((e) => e.id === without.id)).toMatchObject({ venueName: null, venueCity: null });
+  });
+});
+
 describe("venues", () => {
   it("vytvoření a úprava místa, cizí místo → not_found, audit na mutaci", async () => {
     const { org, actor } = await setup();

@@ -14,6 +14,8 @@ export type EventListRow = {
   status: EventStatus;
   /** Datum a čas už naformátované (pražský čas). */
   dateLabel: string;
+  /** Název místa a město (např. „Roxy, Praha"); null = místo není zadané. */
+  venueLabel?: string | null;
   coverUrl: string | null;
   sold: number;
   capacity: number;
@@ -72,7 +74,7 @@ function Row({ row }: { row: EventListRow }) {
             {row.name}
           </Link>
           <p className="truncate text-sm text-muted">
-            {row.dateLabel}
+            {row.venueLabel ? `${row.dateLabel} · ${row.venueLabel}` : row.dateLabel}
           </p>
           <EventStatusBadge status={row.status} />
         </div>

@@ -253,7 +253,7 @@ export type EventTab = "active" | "drafts" | "past";
 export type EventListItem = Pick<
   EventRow,
   "id" | "slug" | "name" | "status" | "startsAt" | "endsAt" | "coverImage" | "totalCapacity"
-> & { sold: number; capacity: number };
+> & { sold: number; capacity: number; venueName: string | null; venueCity: string | null };
 
 /** Konec akce pro rozdělení do záložek: `ends_at`, jinak `starts_at`. */
 const effectiveEnd = sql`coalesce(${events.endsAt}, ${events.startsAt})`;
@@ -288,6 +288,8 @@ export async function listEvents(db: AnyDb, orgId: string, tab: EventTab, now: D
       endsAt: events.endsAt,
       coverImage: events.coverImage,
       totalCapacity: events.totalCapacity,
+      venueName: venues.name,
+      venueCity: venues.city,
       sold: sql<number>`coalesce((
         SELECT sum(${inventory.sold}) FROM ${inventory}
         JOIN ${ticketTypes} ON ${ticketTypes.id} = ${inventory.ticketTypeId}
@@ -300,6 +302,7 @@ export async function listEvents(db: AnyDb, orgId: string, tab: EventTab, now: D
       ), 0)::int`,
     })
     .from(events)
+    .leftJoin(venues, and(eq(venues.id, events.venueId), eq(venues.organizationId, events.organizationId)))
     .where(and(eq(events.organizationId, orgId), tabFilter(tab, now)))
     .orderBy(tab === "past" ? desc(events.startsAt) : asc(events.startsAt), asc(events.id));
   return rows.map((r) => ({ ...r, sold: Number(r.sold), capacity: Number(r.capacity) }));

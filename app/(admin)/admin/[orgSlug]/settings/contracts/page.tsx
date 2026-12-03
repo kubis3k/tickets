@@ -17,7 +17,7 @@ const BADGE: Record<ContractState, "draft" | "accent" | "on_sale"> = {
 
 /** Smlouvy pořadatele (PHASE_1 krok 11). Minimální UI; plné UI je krok 14. */
 export default async function OrgContractsPage({ params }: { params: Promise<{ orgSlug: string }> }) {
-  const { org } = await requireOrgRoleBySlug((await params).orgSlug, ["owner"]);
+  const { org, role } = await requireOrgRoleBySlug((await params).orgSlug, ["owner"]);
   const t = cs.contracts;
   const current = loadCurrentContracts();
   const accepted = await listAcceptances(getDb(), org.id);
@@ -52,6 +52,10 @@ export default async function OrgContractsPage({ params }: { params: Promise<{ o
       {valid ? (
         <p role="status" className="text-sm text-success-fg">
           {t.allAccepted}
+        </p>
+      ) : role !== "owner" ? (
+        <p role="status" className="text-sm text-muted">
+          {t.adminReadOnly}
         </p>
       ) : (
         <AcceptContractsForm

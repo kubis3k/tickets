@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { forbidden } from "next/navigation";
 import { z } from "zod";
 import { requireOrgRoleBySlug } from "@/lib/auth/guards";
 import { acceptContracts } from "@/lib/contracts/acceptances";
@@ -18,9 +19,10 @@ const acceptSchema = z.object({
   dpaSha256: sha,
 });
 
-/** Jen owner (a platform admin); `orgId` a uživatel vždy z guardu. */
+/** Jen skutečný owner organizace (platform admin bez členství smlouvy nepřijímá); `orgId` a uživatel vždy z guardu. */
 export async function acceptContractsAction(slug: string, _prev: OrgFormState, formData: FormData): Promise<OrgFormState> {
-  const { user, org } = await requireOrgRoleBySlug(slug, ["owner"]);
+  const { user, org, role } = await requireOrgRoleBySlug(slug, ["owner"]);
+  if (role !== "owner") forbidden();
   const parsed = acceptSchema.safeParse(stringEntries(formData));
   if (!parsed.success) {
     const missingConsent = parsed.error.issues.some((i) => i.path[0] === "accept");

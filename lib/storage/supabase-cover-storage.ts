@@ -4,7 +4,7 @@ import { EVENT_COVERS_BUCKET, type CoverStorage } from "./cover-storage";
 
 /**
  * Supabase Storage přes service role (upload jen ze server action po guardu). Veřejný bucket
- * `event-covers` zakládá člověk (limit 5 MB, MIME jpeg/png/webp). Chyby SDK se nepropagují s detailem.
+ * `event-covers` zakládá člověk (limit 4 MB, MIME jpeg/png/webp). Chyby SDK se nepropagují s detailem.
  */
 export function createSupabaseCoverStorage(): CoverStorage {
   const bucket = createSupabaseAdminClient().storage.from(EVENT_COVERS_BUCKET);

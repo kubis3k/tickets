@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthRepo } from "@/lib/auth/repo";
 import type { MembershipRef, OrgRole } from "@/lib/auth/types";
 
-/** acceptContractsAction přes skutečné `createGuards`: staff → 403, ne-člen → 404, owner/admin projdou. */
+/** acceptContractsAction přes skutečné `createGuards`: staff → 403, ne-člen → 404, owner projde, platform admin bez členství → 403. */
 
 const m = vi.hoisted(() => ({
   sessionId: null as string | null,
@@ -87,6 +87,7 @@ beforeEach(() => {
 
 describe.each([
   ["staff", "FORBIDDEN"],
+  ["admin", "FORBIDDEN"],
   ["door", "FORBIDDEN"],
   ["cizi", "NOT_FOUND"],
 ])("acceptContractsAction: %s neprojde", (user, error) => {
@@ -98,7 +99,7 @@ describe.each([
   });
 });
 
-describe.each(["owner", "admin"])("acceptContractsAction: %s", (user) => {
+describe.each(["owner"])("acceptContractsAction: %s", (user) => {
   beforeEach(() => {
     m.sessionId = user;
   });

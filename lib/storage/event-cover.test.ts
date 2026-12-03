@@ -40,7 +40,7 @@ describe("detectCoverType / validateCover", () => {
     expect(validateCover(data)).toEqual({ ok: false, reason: "invalid_type" });
   });
 
-  it("prázdný soubor → empty; nad 5 MB → too_large; přesně 5 MB projde", () => {
+  it("prázdný soubor → empty; nad 4 MB → too_large; přesně 4 MB projde", () => {
     expect(validateCover(new Uint8Array())).toEqual({ ok: false, reason: "empty" });
     const big = new Uint8Array(MAX_COVER_BYTES + 1);
     big.set([0xff, 0xd8, 0xff]);

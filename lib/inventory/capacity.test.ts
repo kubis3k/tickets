@@ -205,6 +205,18 @@ describe("deleteTicketType", () => {
     expect(await audits(org.id, "ticket_type.delete")).toHaveLength(0);
   });
 
+  it("promo kód s duplicitou [id,id] → promo_exclusive", async () => {
+    const { org, actor } = await seedOrgWithMember(t.db);
+    const eventId = await seedEvent(t.db, org.id, 100);
+    const a = await seedTicketType(t.db, org.id, eventId);
+    await t.db
+      .insert(promoCodes)
+      .values({ eventId, organizationId: org.id, code: "DUP-A", type: "percent", value: 1000, ticketTypeIds: [a, a] });
+    expect(
+      await t.db.transaction((tx) => deleteTicketType(tx, { orgId: org.id, ticketTypeId: a, actorId: actor })),
+    ).toEqual({ ok: false, reason: "promo_exclusive" });
+  });
+
   it("jediná kategorie promo kódu → promo_exclusive (kód se nerozšíří na celou akci)", async () => {
     const { org, actor } = await seedOrgWithMember(t.db);
     const eventId = await seedEvent(t.db, org.id, 100);

@@ -256,7 +256,7 @@ export async function deleteTicketType(
       and(
         eq(promoCodes.eventId, found.eventId),
         eq(promoCodes.organizationId, orgId),
-        sql`${promoCodes.ticketTypeIds} = ARRAY[${ticketTypeId}]::uuid[]`,
+        sql`array_remove(${promoCodes.ticketTypeIds}, ${ticketTypeId}::uuid) = '{}'::uuid[] AND cardinality(${promoCodes.ticketTypeIds}) > 0`,
       ),
     )
     .limit(1);

@@ -6,12 +6,12 @@ import type { AnyDb } from "@/lib/db/types";
 import { EVENT_COVERS_BUCKET, type CoverStorage } from "./cover-storage";
 
 /**
- * Plakát akce (PHASE_1 R3, krok 13): jen JPEG, PNG, WebP do 5 MB, typ podle magic bytes (ne podle
+ * Plakát akce (PHASE_1 R3, krok 13): jen JPEG, PNG, WebP do 4 MB, typ podle magic bytes (ne podle
  * přípony ani `Content-Type` od klienta). Cesta `{organizationId}/{eventId}/{uuid}.{ext}`, kde
  * `organizationId` je vždy z guardu. Do `events.cover_image` jde jen cesta, URL se skládá při renderu.
  */
 
-export const MAX_COVER_BYTES = 5 * 1024 * 1024;
+export const MAX_COVER_BYTES = 4 * 1024 * 1024;
 
 export type CoverType = { ext: "jpg" | "png" | "webp"; contentType: "image/jpeg" | "image/png" | "image/webp" };
 

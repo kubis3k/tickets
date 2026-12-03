@@ -28,6 +28,7 @@ export default async function EventsPage({
         name: e.name,
         status: eventBadgeStatus(e.status, e.startsAt, e.endsAt, now),
         dateLabel: formatPragueDateTime(e.startsAt),
+        venueLabel: e.venueName ? [e.venueName, e.venueCity].filter(Boolean).join(", ") : null,
         coverUrl: eventCoverUrl(e.coverImage),
         sold: e.sold,
         capacity: e.capacity,
