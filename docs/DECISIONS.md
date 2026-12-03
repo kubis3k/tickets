@@ -109,6 +109,9 @@
 - [2026-12-02] [UI-eventlook] Plakát „Summer Opening — LOUDZ1" (21. 5. 2027, Letní kino Chomutov) je na přání uživatele hlavní ukázková akce v `/_dev/ui`. Soubory v `public/_dev/` jsou dostupné i v produkci (guard kryje jen stránku) — vědomě přijato, jde o propagační plakát veřejné akce; neveřejné podklady do `public/_dev` nedávat
 - [2026-12-02] [UI-eventlook] Segmentový přepínač má výšku 32–36 px (pod 44 px): sekundární ovládání na desktopu, na mobilu jde i šipkami klávesnice — výjimka z touch targetu, při datech přehodnotit
 
+- [2026-12-03] [F1] Zadání PHASE_1.md (17 kroků) schváleno uživatelem včetně R1–R7: webhook `account.updated` ve F1 (stav vždy z `accounts.retrieve`, MAX_PUBLIC 10 → 11); Express účet jen CZ, idempotentně, owner + platform admin, payout manual; plakát do Supabase Storage `event-covers`; vlny s `sort`, okna se smí překrývat, po prodeji neměnná cena; promo percent za kus, fixed za objednávku rozpočítané největším zbytkem; zveřejnění vyžaduje rámcovou smlouvu + DPA (`contract_acceptances`) a potvrzení DPH; výchozí `fee_bps` 1000
+- [2026-12-03] [F1] Fáze 1 běží ve worktree `.claude/worktrees/phase-1` — hlavní checkout drží jiná session na `feat/featured-event`
+
 # Odloženo
 - [F3/F4] uložení privátního Ed25519 klíče akce — mimo F0
 - [F5] šifrované uložení CAPI tokenu per org — mimo F0

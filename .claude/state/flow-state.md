@@ -1,27 +1,18 @@
 # FLOW STATE — GlobaalTicket
 ## Projekt
-- fáze: UI (UI základ, docs/phases/PHASE_UI.md); fáze 0 sloučena v main (PR #1–#3)
-- branch: ui-gateup-style (fáze UI = PR #4 sloučen do main 2026-12-02)
+- fáze: 1 (docs/phases/PHASE_1.md); v main fáze 0, UI, UI-gateup, UI-eventlook, zákaznické účty (migrace 0000–0002)
+- branch: phase-1 (worktree .claude/worktrees/phase-1, bez upstreamu; push do origin/phase-1)
 ## Aktuální úkol
-- cíl: zákaznické účty s heslem a registrací (ACC), branch customer-accounts, plán schválen uživatelem 2026-12-02
-- tier: T4 (auth + migrace 0002_customer_accounts)
-- status: implementace hotová (kroky 1–17), čeká critic + security-auditor + PR
+- cíl: /phase 1 — Stripe Connect onboarding + akce, kategorie, vlny, promo
+- tier: T4 (peníze, kapacita, webhook, migrace 0003, auth)
+- status: running
 ## Checkpoint
-- poslední dokončený krok: 17 (lint/typecheck/770 unit/build OK, bez-DB e2e 21/21, screenshoty /ucet 390+1440)
+- poslední dokončený krok: zadání PHASE_1.md schváleno uživatelem 2026-12-03 (R1–R7)
 - rozpracovaný soubor + řádek: —
-- další krok: security-auditor + critic review diffu main..customer-accounts; DB e2e (customer-account.spec „s testovací Supabase") proti testovací Supabase; migrace na produkci; PR
-## Plán (aktivní)
-0. [x] Dokumentace §1, §6 (faa8c8d); scout + architect plán (schválen automaticky)
-1. [x] Tokeny + fonty: globals.css hex tokeny, next/font Inter+Barlow, font-display, lib/design/contrast.ts + test/static/design-tokens.test.ts
-2. [x] Komponenty components/ui (button,input,label,card,badge,logo,empty-state,kpi-card,poster-card,event-grid) + zákaz shadcn šedých tříd
-3. [x] /_dev/ui: app/%5Fdev/ui, lib/config/dev-tools.ts (dev+preview ano, produkce 404)
-4. [x] Storefront layout, /, /moje-vstupenky, /kontakt, lib/config/operator.ts, RESERVED_SLUGS
-5. [x] Právní stránky: react-markdown+remark-gfm, lib/legal/load.ts, force-static
-6. [x] Admin shell (T4 sec): lib/admin/nav.ts, components/admin/*, placeholdery, settings/members + redirect, revalidatePath
-7. [x] Scanner kostra: tmavá, online-status (guard beze změny)
-8. [x] Kódy chyb auth (T4 sec): lib/auth/login-error.ts, verify 303 expired, callback expired/no_account, safeNext("/")→/admin
-9. [x] Login UX (T4 sec): magic link první, CheckEmail, Poslat znovu 60 s, e2e invite-flow selektory
-10. [x] Screenshoty (docs/phases/ui-screens) + PHASE_UI_TEST.md, critic, pr-reviewer, PR
+- další krok: dávka A = kroky 1–3 (migrace 0003, lib/money applyBps + promo, lib/payments/stripe.ts + env)
+## Plán (aktivní) — kroky viz PHASE_1.md
+- [ ] A: 1–3  - [ ] B: 4–6 (+ audit money+security)  - [ ] C: 7–10  - [ ] D: 11–13 (+ audit)
+- [ ] E: 14–15 UI + seed  - [ ] 16 tester + PHASE_1_TEST.md  - [ ] 17 critic + pr-reviewer + PR
 ## Invarianty (aktivní)
 - neplatný Origin/Sec-Fetch-Site → nikdy verifyOtp, jen 303 /login?error=expired
 - text chyby jen z enumu v cs.ts, ?error= se nevypisuje, neznámý → callback
