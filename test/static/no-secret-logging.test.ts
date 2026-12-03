@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = process.cwd();
-const DIRS = ["lib/email", "lib/invitations", "lib/audit", "app/invite"];
+const DIRS = ["lib/email", "lib/invitations", "lib/audit", "app/invite", "lib/payments"];
 /** Co by se v logu objevit nesmělo (po odstranění řetězcových literálů). */
 const SENSITIVE = /\b(token|link|url|to|email|html|text|msg|message|password|hash|invite\w*)\b/i;
 

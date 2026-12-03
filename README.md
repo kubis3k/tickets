@@ -48,6 +48,8 @@ Hodnoty patří jen do `.env.local` a do Vercelu. Validace (Zod) běží při st
 | `EMAIL_DRIVER` | `resend` (výchozí) nebo `outbox` (soubory do `.e2e-outbox/`, jen lokálně a e2e, v produkci zakázáno) | nastav sám |
 | `PLATFORM_ADMIN_EMAIL` | e-mail jediného platform admina | tvůj e-mail |
 | `SEED_ADMIN_PASSWORD` | volitelné heslo admina při prvním seedu (bez něj se přihlašuješ magic linkem) | vymysli, min. 10 znaků |
+| `STRIPE_SECRET_KEY` | Stripe secret key **jen test mode** (`sk_test_…` nebo restricted `rk_test_…`); live klíč (`sk_live_`/`rk_live_`) validace odmítne až do fáze 7. Volitelné pro build, dev a testy, povinné při napojení Stripe | Stripe Dashboard (test mode) → Developers → API keys |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | podpisový klíč Connect webhook endpointu (`whsec_…`); volitelné jako `STRIPE_SECRET_KEY` | Stripe Dashboard → Developers → Webhooks → endpoint „Events on Connected accounts" → Signing secret |
 | `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | přihlášení admina v e2e, jen lokálně; výchozí je `PLATFORM_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | volitelné |
 | `SKIP_ENV_VALIDATION` | `1` přeskočí validaci (build v CI), v produkci se ignoruje | jen CI |
 

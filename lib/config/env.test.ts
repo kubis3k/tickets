@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { EnvValidationError, getServerEnv, resetServerEnvCache } from "./env";
+import { EnvValidationError, getServerEnv, getStripeEnv, resetServerEnvCache } from "./env";
 import { getClientEnv, resetClientEnvCache } from "./env.client";
 
 const validServer = {
@@ -129,6 +129,70 @@ describe("getServerEnv", () => {
   it("EMAIL_DRIVER=outbox mimo produkci projde", () => {
     expect(getServerEnv({ ...validServer, EMAIL_DRIVER: "outbox", VERCEL_ENV: "preview" }).EMAIL_DRIVER).toBe(
       "outbox",
+    );
+  });
+});
+
+describe("Stripe env", () => {
+  const testKey = "sk_test_51AbCdEfGhIjKlMn";
+  const whsec = "whsec_AbCd1234";
+
+  it("STRIPE_* jsou v getServerEnv volitelné (build/dev/testy bez Stripe)", () => {
+    const env = getServerEnv(validServer);
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+    expect(env.STRIPE_CONNECT_WEBHOOK_SECRET).toBeUndefined();
+  });
+
+  it("prázdná hodnota (zkopírované .env.example) = nenastaveno", () => {
+    const env = getServerEnv({ ...validServer, STRIPE_SECRET_KEY: "", STRIPE_CONNECT_WEBHOOK_SECRET: "" });
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+  });
+
+  it("testovací sk_test_ / rk_test_ a whsec_ projdou", () => {
+    expect(getServerEnv({ ...validServer, STRIPE_SECRET_KEY: testKey, STRIPE_CONNECT_WEBHOOK_SECRET: whsec }).STRIPE_SECRET_KEY).toBe(testKey);
+    resetServerEnvCache();
+    expect(getServerEnv({ ...validServer, STRIPE_SECRET_KEY: "rk_test_Xyz123" }).STRIPE_SECRET_KEY).toBe("rk_test_Xyz123");
+    expect(getStripeEnv({ STRIPE_SECRET_KEY: testKey, STRIPE_CONNECT_WEBHOOK_SECRET: whsec })).toEqual({
+      STRIPE_SECRET_KEY: testKey,
+      STRIPE_CONNECT_WEBHOOK_SECRET: whsec,
+    });
+  });
+
+  it.each(["sk_live_51AbCdSECRETVALUE", "rk_live_51AbCdSECRETVALUE", "pk_test_51AbCdSECRETVALUE", "sk_test_"])(
+    "%s neprojde (getServerEnv i getStripeEnv), chyba bez hodnoty",
+    (key) => {
+      for (const run of [
+        () => getServerEnv({ ...validServer, STRIPE_SECRET_KEY: key }),
+        () => getStripeEnv({ STRIPE_SECRET_KEY: key, STRIPE_CONNECT_WEBHOOK_SECRET: whsec }),
+      ]) {
+        resetServerEnvCache();
+        try {
+          run();
+          expect.unreachable();
+        } catch (e) {
+          expect(e).toBeInstanceOf(EnvValidationError);
+          const msg = (e as Error).message;
+          expect(msg).toContain("STRIPE_SECRET_KEY");
+          expect(msg).not.toContain("SECRETVALUE");
+        }
+      }
+    },
+  );
+
+  it("live klíč neprojde ani se SKIP_ENV_VALIDATION=1 (getStripeEnv validuje vždy)", () => {
+    expect(() =>
+      getStripeEnv({ SKIP_ENV_VALIDATION: "1", STRIPE_SECRET_KEY: "sk_live_x1", STRIPE_CONNECT_WEBHOOK_SECRET: whsec }),
+    ).toThrow(EnvValidationError);
+  });
+
+  it("getStripeEnv bez proměnných nebo s neplatným whsec → chyba s názvy", () => {
+    expect(() => getStripeEnv({})).toThrow(/STRIPE_SECRET_KEY, STRIPE_CONNECT_WEBHOOK_SECRET/);
+    expect(() => getStripeEnv({ STRIPE_SECRET_KEY: testKey, STRIPE_CONNECT_WEBHOOK_SECRET: "secret" })).toThrow(
+      /STRIPE_CONNECT_WEBHOOK_SECRET/,
+    );
+    resetServerEnvCache();
+    expect(() => getServerEnv({ ...validServer, STRIPE_CONNECT_WEBHOOK_SECRET: "abc" })).toThrow(
+      /STRIPE_CONNECT_WEBHOOK_SECRET/,
     );
   });
 });
