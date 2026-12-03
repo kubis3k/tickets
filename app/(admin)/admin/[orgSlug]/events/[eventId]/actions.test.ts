@@ -14,6 +14,8 @@ const m = vi.hoisted(() => ({
   updatePromo: vi.fn(),
   deletePromo: vi.fn(),
   endPromo: vi.fn(),
+  publishEvent: vi.fn(),
+  unpublishEvent: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -36,6 +38,8 @@ vi.mock("@/lib/promo/service", () => ({
   deletePromo: m.deletePromo,
   endPromo: m.endPromo,
 }));
+vi.mock("@/lib/events/publish", () => ({ publishEvent: m.publishEvent, unpublishEvent: m.unpublishEvent }));
+vi.mock("@/lib/contracts/documents", () => ({ loadCurrentContracts: () => [] }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 
 import {
@@ -47,6 +51,8 @@ import {
   createWaveAction,
   deleteTicketTypeAction,
   deleteWaveAction,
+  publishEventAction,
+  unpublishEventAction,
   reorderWavesAction,
   updateTicketTypeAction,
   updateWaveAction,
@@ -83,6 +89,12 @@ const promoForm = (over: Record<string, string> = {}, ticketTypeIds: string[] = 
   return f;
 };
 
+const publishForm = (over: Record<string, string | null> = {}): FormData => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ confirmVat: "on", confirmBilling: "on", ...over })) if (v !== null) f.set(k, v);
+  return f;
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   m.transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn("tx"));
@@ -105,6 +117,8 @@ describe("ticket type actions: guard první, door neprojde", () => {
     ["deletePromo", () => deletePromoAction("org", ID)],
     ["endPromo", () => endPromoAction("org", ID)],
     ["reorderWaves", () => reorderWavesAction("org", { ticketTypeId: ID, waveIds: [ID] })],
+    ["publish", () => publishEventAction("org", ID, {}, publishForm())],
+    ["unpublish", () => unpublishEventAction("org", ID)],
   ])("%s → throw, bez transakce", async (_n, run) => {
     await expect(run()).rejects.toThrow("forbidden");
     expect(m.requireOrgRoleBySlug).toHaveBeenCalledWith("org", ["owner", "staff"]);
@@ -209,5 +223,41 @@ describe("promo actions: staff", () => {
   it("deletePromo: použitý → nabídne ukončení", async () => {
     m.deletePromo.mockResolvedValue({ ok: false, reason: "in_use" });
     expect(await deletePromoAction("org", ID)).toEqual({ ok: false, error: expect.stringContaining("ukončit") });
+  });
+});
+
+describe("publish actions: staff", () => {
+  beforeEach(() => {
+    m.requireOrgRoleBySlug.mockResolvedValue({ user: { id: ACTOR }, org: { id: GUARD_ORG, slug: "org" }, role: "staff" });
+    m.publishEvent.mockResolvedValue({ ok: true });
+    m.unpublishEvent.mockResolvedValue({ ok: true });
+  });
+
+  it("publish: orgId a actor z guardu, eventId z argumentu", async () => {
+    expect(await publishEventAction("org", ID, {}, publishForm({ organizationId: ID }))).toMatchObject({ ok: true });
+    expect(m.publishEvent).toHaveBeenCalledWith("tx", expect.objectContaining({ orgId: GUARD_ORG, eventId: ID, actorId: ACTOR }));
+  });
+
+  it.each(["confirmVat", "confirmBilling"])("publish bez %s → chyba bez transakce", async (field) => {
+    expect(await publishEventAction("org", ID, {}, publishForm({ [field]: null }))).toEqual({
+      error: "Před zveřejněním potvrďte sazbu DPH a fakturační údaje.",
+    });
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
+  it("publish: neplatné id → bez transakce; checklist nesplněn → věta", async () => {
+    expect((await publishEventAction("org", "x", {}, publishForm())).error).toBe("Akce nebyla nalezena.");
+    expect(m.transaction).not.toHaveBeenCalled();
+    m.publishEvent.mockResolvedValue({ ok: false, reason: "checklist", missing: [{ key: "stripe", href: "/x" }] });
+    expect((await publishEventAction("org", ID, {}, publishForm())).error).toMatch(/kontrole/);
+  });
+
+  it("unpublish: has_sales → věta", async () => {
+    m.unpublishEvent.mockResolvedValue({ ok: false, reason: "has_sales" });
+    expect(await unpublishEventAction("org", ID)).toEqual({
+      ok: false,
+      error: "Akci s prodanými nebo rezervovanými vstupenkami nejde vrátit do konceptu.",
+    });
+    expect(m.unpublishEvent).toHaveBeenCalledWith("tx", { orgId: GUARD_ORG, eventId: ID, actorId: ACTOR });
   });
 });

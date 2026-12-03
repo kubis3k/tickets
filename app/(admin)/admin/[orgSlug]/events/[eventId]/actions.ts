@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOrgRoleBySlug } from "@/lib/auth/guards";
+import { loadCurrentContracts } from "@/lib/contracts/documents";
 import { getDb } from "@/lib/db/client";
+import { publishEvent, unpublishEvent } from "@/lib/events/publish";
 import { cs } from "@/lib/i18n/cs";
 import {
   createTicketType,
@@ -308,4 +310,60 @@ export async function endPromoAction(slug: string, promoId: string): Promise<Mut
   if (!result.ok) return { ok: false, error: e.promoNotFound };
   revalidatePath(`/admin/${org.slug}/events`, "layout");
   return { ok: true, message: result.changed ? cs.eventAdmin.promoEnded : cs.eventAdmin.noChanges };
+}
+
+/** Obě potvrzení (DPH a fakturační údaje) jsou povinná checkboxy (R6, legal §7). */
+const publishSchema = z.object({
+  eventId: z.uuid(),
+  confirmVat: z.literal("on"),
+  confirmBilling: z.literal("on"),
+});
+
+/**
+ * Zveřejnění akce (krok 12). Checklist vyhodnocuje server v transakci (`lib/events/publish.ts`),
+ * stav z klienta se nepoužívá.
+ */
+export async function publishEventAction(
+  slug: string,
+  eventId: string,
+  _prev: OrgFormState,
+  formData: FormData,
+): Promise<OrgFormState> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const parsed = publishSchema.safeParse({ ...stringEntries(formData), eventId });
+  if (!parsed.success) {
+    const badId = parsed.error.issues.some((i) => i.path[0] === "eventId");
+    return { error: badId ? e.eventNotFound : e.publishConfirm };
+  }
+
+  const result = await getDb().transaction((tx) =>
+    publishEvent(tx, {
+      orgId: org.id,
+      eventId: parsed.data.eventId,
+      actorId: user.id,
+      contracts: loadCurrentContracts(),
+    }),
+  );
+  if (!result.ok) {
+    if (result.reason === "checklist") return { error: e.publishChecklist };
+    return { error: result.reason === "not_draft" ? e.notDraft : e.eventNotFound };
+  }
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: cs.eventAdmin.published };
+}
+
+export async function unpublishEventAction(slug: string, eventId: string): Promise<MutationResult> {
+  const { user, org } = await requireOrgRoleBySlug(slug, EDIT_ROLES);
+  const id = idSchema.safeParse(eventId);
+  if (!id.success) return { ok: false, error: e.eventNotFound };
+
+  const result = await getDb().transaction((tx) =>
+    unpublishEvent(tx, { orgId: org.id, eventId: id.data, actorId: user.id }),
+  );
+  if (!result.ok) {
+    const error = result.reason === "has_sales" ? e.hasSales : result.reason === "not_published" ? e.notPublished : e.eventNotFound;
+    return { ok: false, error };
+  }
+  revalidatePath(`/admin/${org.slug}/events`, "layout");
+  return { ok: true, message: cs.eventAdmin.unpublished };
 }
