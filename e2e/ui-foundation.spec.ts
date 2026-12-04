@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { brand } from "../lib/config/brand";
+import { featuredEvents } from "../lib/config/featured-events";
 import { cs } from "../lib/i18n/cs";
 import { adminCredentials, e2eBaseUrl } from "./helpers/env";
 import { extractInvitePath, waitForOutboxMessage } from "./helpers/outbox";
@@ -29,6 +30,17 @@ test.describe("storefront a právní stránky", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: cs.storefront.home.title })).toBeVisible();
     await expect(page.locator("section#akce")).toBeVisible();
+  });
+
+  test("/ ukazuje doporučenou akci s plakátem a štítkem předprodeje", async ({ page }) => {
+    await page.goto("/");
+    const ev = featuredEvents[0]!;
+    await expect(page.getByRole("img", { name: ev.posterAlt }).first()).toBeVisible();
+    const section = page.locator("section#akce");
+    await expect(section.getByRole("img", { name: ev.posterAlt })).toBeVisible();
+    await expect(section.getByText(cs.storefront.home.featured.presaleSoon)).toBeVisible();
+    await expect(section.getByRole("link", { name: cs.storefront.home.featured.presaleSoon })).toHaveCount(0);
+    await expect(section.getByText(cs.storefront.home.emptyTitle)).toHaveCount(0);
   });
 
   test("všechny odkazy v patičce vedou na 200 (mimo mailto)", async ({ page, request }) => {
